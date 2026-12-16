@@ -27,7 +27,7 @@ jobs:
           path: desktop/dist/*.exe
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5
+          tag_name: v1.5.1
           overwrite_files: true
           files: desktop/dist/*.exe
 
@@ -51,7 +51,7 @@ jobs:
             desktop/dist/*.tar.gz
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5
+          tag_name: v1.5.1
           overwrite_files: true
           files: |
             desktop/dist/*.AppImage

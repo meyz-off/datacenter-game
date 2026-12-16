@@ -10,12 +10,12 @@ APK construit à partir du jeu Web : https://datacenter-game.falix.org
 - Icône d'application générée en plusieurs densités, avec version ronde
 - Signé avec un certificat **release** dédié, pas avec la clé debug Android
 - Nom de l'application : **DataCenter Game**
-- versionCode 6 / versionName 1.5
+- versionCode 7 / versionName 1.5.1
 - Interface identifiée comme **Bêta publique** (lancement officiel de la bêta le 16 décembre 2026 à 15h, heure de France)
 - minSdk 21, targetSdk 36
 
 ## Installer
-1. Si tu avais la toute première version signée « debug », désinstalle-la d'abord. Les versions 1.1 à 1.5 ont la même signature : la mise à jour directe fonctionne.
+1. Si tu avais la toute première version signée « debug », désinstalle-la d'abord. Les versions 1.1 à 1.5.1 ont la même signature : la mise à jour directe fonctionne.
 2. Ouvre `DataCenterGame.apk` sur le téléphone et autorise les sources inconnues pour l'application utilisée (Fichiers, navigateur, etc.).
 3. Si Play Protect affiche encore une vérification, ouvre Play Store → ton profil → Play Protect → Paramètres, désactive temporairement « Vérifier les applications inconnues », installe, puis réactive.
 
