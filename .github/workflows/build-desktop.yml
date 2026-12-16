@@ -1,14 +1,27 @@
 name: Build desktop (Windows + Linux)
 
+# Les builds ne créent plus de release : la version est lue depuis
+# desktop/package.json et les artefacts sont uploadés pour publication manuelle.
 on:
   push:
     branches: [master]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+      - run: npm run check
+      - run: npm run build
+
   windows:
     runs-on: windows-latest
     defaults:
@@ -19,17 +32,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
-      - run: npx electron-builder --win --x64 --publish never
+      - run: npm ci
+      - name: Lire la version depuis desktop/package.json
+        id: version
+        shell: bash
+        run: echo "value=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-exe
-          path: desktop/dist/*.exe
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.5.1
-          overwrite_files: true
-          files: desktop/dist/*.exe
+          name: datacenter-game-${{ steps.version.outputs.value }}-windows
+          path: |
+            desktop/dist/*.exe
+            !desktop/dist/**/win-unpacked/**
+          if-no-files-found: error
 
   linux:
     runs-on: ubuntu-latest
@@ -41,18 +56,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
-      - run: npx electron-builder --linux --x64 --publish never
+      - run: npm ci
+      - name: Lire la version depuis desktop/package.json
+        id: version
+        run: echo "value=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-binaries
+          name: datacenter-game-${{ steps.version.outputs.value }}-linux
           path: |
             desktop/dist/*.AppImage
             desktop/dist/*.tar.gz
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.5.1
-          overwrite_files: true
-          files: |
-            desktop/dist/*.AppImage
-            desktop/dist/*.tar.gz
+          if-no-files-found: error

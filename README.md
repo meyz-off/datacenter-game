@@ -1,25 +1,109 @@
-# DataCenter Game — version APK
+# DataCenter Game
 
-APK construit à partir du jeu Web : https://datacenter-game.falix.org
+Jeu de gestion de datacenter jouable sur le **web**, sur **Android** (APK WebView) et sur **desktop** (Windows/Linux via Electron). Les comptes, sauvegardes et le classement restent centralisés sur l’API du site : `https://datacenter-game.falix.org`.
 
-## Contenu
-- Interface embarquée dans `assets/` : `index.html`, `style.css`, `config.js`, `game.js`, `manifest.json`
-- WebView Android avec JavaScript, DOM storage et accès réseau
-- Comptes, sauvegardes et classement utilisent l'API du site : `https://datacenter-game.falix.org`
-- Permission INTERNET incluse
-- Icône d'application générée en plusieurs densités, avec version ronde
-- Signé avec un certificat **release** dédié, pas avec la clé debug Android
-- Nom de l'application : **DataCenter Game**
-- versionCode 7 / versionName 1.5.1
-- Interface identifiée comme **Bêta publique** (lancement officiel de la bêta le 16 décembre 2026 à 15h, heure de France)
-- minSdk 21, targetSdk 36
+- Site : https://datacenter-game.falix.org
+- Dépôt : https://github.com/meyz-off/datacenter-game
+- Releases : https://github.com/meyz-off/datacenter-game/releases
+- Bêta publique lancée le 16 décembre 2026 à 15 h (heure de France)
 
-## Installer
-1. Si tu avais la toute première version signée « debug », désinstalle-la d'abord. Les versions 1.1 à 1.5.1 ont la même signature : la mise à jour directe fonctionne.
-2. Ouvre `DataCenterGame.apk` sur le téléphone et autorise les sources inconnues pour l'application utilisée (Fichiers, navigateur, etc.).
-3. Si Play Protect affiche encore une vérification, ouvre Play Store → ton profil → Play Protect → Paramètres, désactive temporairement « Vérifier les applications inconnues », installe, puis réactive.
+## Architecture du client
 
-Cette vérification vient de Google/Android pour tout APK installé hors Play Store : elle ne peut pas être supprimée depuis l'APK lui-même.
+Le même jeu est utilisé partout. Les fichiers à la racine sont la source de vérité ; ils sont copiés dans `desktop/public/` et dans les `assets/` de l’APK.
 
-## Important
-L'interface est locale, mais une connexion internet est nécessaire pour créer un compte, sauvegarder et voir le classement. Les polices Google sont chargées depuis le web ; le jeu reste lisible avec les polices système si elles sont indisponibles.
+| Fichier | Rôle |
+| --- | --- |
+| `index.html` | Structure de l’interface, ordre de chargement des scripts |
+| `style.css` | Styles, thème Noël, calendrier de l’avent |
+| `config.js` | Configuration `DCT_CONFIG.API_BASE` pour l’APK et le desktop |
+| `game.js` | Contrôleur : comptes, événements, sauvegarde, actions joueur |
+| `js/catalog.js` | 43 équipements, Wiki, offres et améliorations |
+| `js/network.js` | Câblage, ports, connectivité jusqu’au routeur, capacité en ligne |
+| `js/economy.js` | Électricité, eau, puissance, stockage, factures, revenus |
+| `js/state.js` | Durabilité, normalisation et migration des sauvegardes |
+| `js/accounts.js` | API distante, jeton de session, base d’URL configurable |
+| `js/utils.js` | Formatage, recherche, identifiants |
+| `js/engine.js` | Agrégateur de compatibilité (`DCG.engine.*`) |
+| `js/ui.js` | Rendu de l’interface (DOM), séparé de la logique de jeu |
+
+Ordre de chargement : `config.js` → `utils` → `catalog` → `state` → `network` → `economy` → `engine` → `accounts` → `ui` → `game.js`.
+
+## Configuration `API_BASE`
+
+`API_BASE` est la base d’URL utilisée par toutes les requêtes `/api/...` :
+
+- **Web** : `''` (même origine que le site). Le bundle généré par `npm run build` contient cette valeur.
+- **APK et desktop** : `https://datacenter-game.falix.org` (voir `config.js` et `desktop/public/config.js`).
+- **Développement** : `npm start` sert une API locale intégrée et génère automatiquement `API_BASE: ''`. Pour tester l’API de production depuis le serveur local : `DCT_API_BASE=https://datacenter-game.falix.org npm start`.
+
+La valeur est lue dans `js/accounts.js` via `window.DCT_CONFIG.API_BASE`. Aucune clé ni secret n’est embarqué dans le client.
+
+## Développement local
+
+Node.js 18 ou plus récent, aucune dépendance à installer à la racine.
+
+```bash
+npm ci            # installe les dépendances depuis package-lock.json
+npm start         # http://localhost:8080 + API locale de développement
+npm test          # tests unitaires ciblés (node:test)
+npm run check     # vérifie modules, sécurité Electron et workflow
+npm run build     # génère dist/web (bundle web reproductible)
+```
+
+Le serveur de développement stocke les comptes de test dans `.dev-data.json` (ignoré par Git). Il ne remplace pas l’API de production : il sert uniquement à développer l’interface.
+
+Pour le desktop :
+
+```bash
+npm --prefix desktop ci
+npm --prefix desktop start
+npm --prefix desktop run dist   # construit les binaires dans desktop/dist/
+```
+
+## Tests
+
+Les tests couvrent : consommation électrique, consommation d’eau, capacité client, connectivité et ports, durabilité/états des machines, migration des anciennes sauvegardes. Ils utilisent les vrais modules du jeu chargés dans Node, sans dépendance externe.
+
+Un contrôle de non-régression supplémentaire a comparé les 10 fonctions de rendu sur 6 écrans (60 rendus) entre l’ancien `game.js` et la version modulaire : aucun HTML modifié. Il a aussi mis en évidence un bug préexistant (`esc` non défini dans `renderFinance` quand un événement mensuel était affiché), désormais corrigé dans `js/ui.js`.
+
+## Compatibilité et sauvegardes
+
+- Les anciennes sauvegardes restent chargeables : `js/state.js` remplit les champs absents, remplace les tableaux invalides, borne la durabilité entre 0 et 100 et réinitialise le calendrier de l’avent lors d’un changement d’année. Les champs inconnus sont conservés.
+- Les **43 équipements**, les marchés, les événements mensuels et le classement sont inchangés.
+- Web, APK et desktop partagent les mêmes fichiers de jeu. Seule la configuration `API_BASE` diffère.
+
+## Sécurité Electron
+
+- `webSecurity` est activé (plus de `webSecurity: false`).
+- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`.
+- Aucune navigation externe arbitraire : seuls `github.com/meyz-off/datacenter-game` et `datacenter-game.falix.org` peuvent être ouverts, via le navigateur du système. Les appels API et les fichiers locaux continuent de fonctionner (CORS côté serveur).
+
+## Builds et releases
+
+Le workflow `.github/workflows/build-desktop.yml` :
+
+1. lance `npm test`, `npm run check` et `npm run build` ;
+2. lit la version depuis `desktop/package.json` (source unique) ;
+3. construit Windows et Linux avec `npm ci` ;
+4. uploade des artefacts nommés `datacenter-game-<version>-windows` et `-linux`.
+
+Il **ne crée plus de release** et n’écrase aucune release existante. La release est publiée manuellement avec les artefacts vérifiés :
+
+```bash
+gh release create v1.5.2 --title "DataCenter Game v1.5.2" --notes "..."
+gh release upload v1.5.2 DataCenterGame.apk dist/web/* desktop/dist/*.exe desktop/dist/*.AppImage
+```
+
+Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.5.2** ; l’APK correspondant utilise `versionCode 8` / `versionName 1.5.2`.
+
+## Installer sur Android
+
+1. Si tu avais la toute première version signée « debug », désinstalle-la d’abord. Les versions 1.1 et suivantes ont la même signature : la mise à jour directe fonctionne.
+2. Ouvre `DataCenterGame.apk` sur le téléphone et autorise les sources inconnues pour l’application utilisée.
+3. Si Play Protect affiche une vérification, ouvre Play Store → profil → Play Protect → Paramètres, désactive temporairement « Vérifier les applications inconnues », installe, puis réactive.
+
+Cette vérification vient de Google/Android pour tout APK installé hors Play Store ; elle ne peut pas être supprimée depuis l’APK lui-même.
+
+## À venir (v1.6, non implémenté)
+
+Mois en temps réel, suppression de « Clôturer le mois », gains 100 % lorsque la page est visible et 50 % lorsqu’elle est fermée/en arrière-plan, anti-farming, plafond de cumul hors-ligne et événements aléatoires une fois par mois.

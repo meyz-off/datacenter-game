@@ -3,3 +3,10 @@ build.sh
 *.idsig
 node_modules/
 desktop/dist/
+dist/
+.dev-data.json
+*.apk
+*.zip
+*.exe
+*.AppImage
+*.tar.gz

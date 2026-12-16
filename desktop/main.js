@@ -1,5 +1,20 @@
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, shell } = require('electron');
 const path = require('path');
+
+// Seuls ces sites peuvent être ouverts depuis l'application. Tout le reste
+// (liens injectés, redirections, fenêtres surgissantes) est bloqué.
+const ALLOWED_EXTERNAL = [
+  'https://github.com/meyz-off/datacenter-game',
+  'https://datacenter-game.falix.org'
+];
+function isAllowedExternal(raw) {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:') return false;
+    const href = url.href.replace(/\/$/, '');
+    return ALLOWED_EXTERNAL.some((base) => href === base || href.startsWith(base + '/'));
+  } catch (_) { return false; }
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -10,11 +25,26 @@ function createWindow() {
     title: 'DataCenter Game',
     icon: path.join(__dirname, 'public', 'app-icon.png'),
     webPreferences: {
-      webSecurity: false,
+      // Sécurité : pas de désactivation de webSecurity, pas de Node dans le rendu.
+      webSecurity: true,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       spellcheck: false
     }
+  });
+
+  win.webContents.on('will-navigate', (event, url) => {
+    if (isAllowedExternal(url)) {
+      event.preventDefault();
+      shell.openExternal(url);
+    } else if (!url.startsWith('file:')) {
+      event.preventDefault();
+    }
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (isAllowedExternal(url)) shell.openExternal(url);
+    return { action: 'deny' };
   });
 
   win.loadFile(path.join(__dirname, 'public', 'index.html'));
