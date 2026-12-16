@@ -8,7 +8,12 @@
     company: 'Mon entreprise', money: 6500, reputation: 48, month: 0,
     items: [], cables: [], offers: [], upgrades: [], clients: [], history: [],
     lastLedger: null, technician: false, version: 4,
-    advent: { year: new Date().getFullYear(), claimed: {} }
+    advent: { year: new Date().getFullYear(), claimed: {} },
+    realtime: {
+      lastTickAt: null, lastVisibleAt: null, currentMonthKey: null, monthEventKey: null,
+      activeMs: 0, offlineMs: 0, monthRevenue: 0, monthElectricity: 0,
+      monthWater: 0, monthMaintenance: 0, monthNet: 0, monthHours: 0, pendingWearFrac: 0
+    }
   };
 
   function durability(item) {
@@ -45,6 +50,11 @@
     if (!game.advent || typeof game.advent !== 'object') game.advent = { year, claimed: {} };
     if (game.advent.year !== year) game.advent = { year, claimed: {} };
     if (!game.advent.claimed || typeof game.advent.claimed !== 'object') game.advent.claimed = {};
+    if (DCG.realtime && typeof DCG.realtime.ensureRealtime === 'function') {
+      DCG.realtime.ensureRealtime(game);
+    } else if (!game.realtime || typeof game.realtime !== 'object') {
+      game.realtime = JSON.parse(JSON.stringify(DEFAULTS.realtime));
+    }
     game.version = 4;
     return game;
   }

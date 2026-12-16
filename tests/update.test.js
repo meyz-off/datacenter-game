@@ -12,7 +12,7 @@ test('update.json contient la version courante, la version cible et le lien de r
   assert.equal(typeof data.currentVersion, 'string');
   assert.equal(typeof data.latestVersion, 'string');
   assert.equal(typeof data.releaseUrl, 'string');
-  assert.ok(data.latestVersion > data.currentVersion, 'une version cible plus récente attendue');
+  assert.ok(loadCore.isNewer(data.latestVersion, data.currentVersion), 'une version cible plus récente attendue');
 });
 
 test('index.html charge update-core.js, update.js et contient la bannière de mise à jour', () => {
@@ -47,4 +47,37 @@ test('js/update.js expose window.dcgOnUpdateInfo et utilise le pont natif', () =
   assert.ok(src.includes('window.dcgOnUpdateInfo'), 'callback natif Android');
   assert.ok(src.includes('window.dcgUpdater'), 'pont natif Electron/Android');
   assert.ok(src.includes('dcgUpdater.install'), 'install via le pont');
+});
+
+test('js/update.js gère une promesse asynchrone pour dcgUpdater.version() (Electron)', async () => {
+  const vm = require('vm');
+  const coreSrc = fs.readFileSync(path.join(ROOT, 'js', 'update-core.js'), 'utf8');
+  const updateSrc = fs.readFileSync(path.join(ROOT, 'js', 'update.js'), 'utf8');
+  const bannerClasses = new Set(['hidden']);
+  const versionEl = { textContent: '' };
+  const btn = { onclick: null };
+  const elements = { updateBanner: { classList: { add: (c) => bannerClasses.add(c), remove: (c) => bannerClasses.delete(c) } }, updateVersion: versionEl, updateNowBtn: btn };
+  const sandbox = {
+    console,
+    Promise,
+    navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0)' },
+    document: { getElementById: (id) => elements[id] || null },
+    dcgUpdater: {
+      version: () => Promise.resolve('1.6.0'),
+      check: () => Promise.resolve({ currentVersion: '1.6.0', latestVersion: '1.6.0', available: false, releaseUrl: 'https://example/r' }),
+      install: () => Promise.resolve({ ok: true })
+    }
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(coreSrc, sandbox);
+  vm.runInContext(updateSrc, sandbox);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(bannerClasses.has('hidden'), 'la bannière reste masquée quand la version Electron correspond');
+
+  // Vérifie aussi quand available n'est pas fourni mais version() retourne une promesse égale à latestVersion
+  sandbox.dcgOnUpdateInfo({ latestVersion: '1.6.0', releaseUrl: 'https://example/r' });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(bannerClasses.has('hidden'), 'la bannière reste masquée via Promise.resolve(version())');
 });

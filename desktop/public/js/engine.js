@@ -10,6 +10,7 @@
     DCG.state,
     DCG.network,
     DCG.economy,
+    DCG.realtime,
     { equipCode: DCG.equipCode, DEFAULT_RATES: DCG.economy.DEFAULT_RATES }
   );
 })(typeof globalThis !== 'undefined' ? globalThis : window);

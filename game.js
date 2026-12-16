@@ -100,6 +100,7 @@ function renderHealth(){syncUI();return ui.renderHealth()}
 function renderNetwork(){syncUI();return ui.renderNetwork()}
 function renderBusiness(){syncUI();return ui.renderBusiness()}
 function renderFinance(){syncUI();return ui.renderFinance()}
+function renderIrlClock(){syncUI();return ui.renderIrlClock()}
 function renderTutorial(){syncUI();return ui.renderTutorial()}
 
 // --- Adaptateurs : le moteur reste pur (paramètres explicites), l'UI garde ses
@@ -130,7 +131,7 @@ async function api(url,body){return DCG.accounts.api(url,body)}
 function authUI(mode){authMode=mode;document.querySelectorAll('.auth-tab').forEach(b=>b.classList.toggle('active',b.dataset.auth===mode));$('companyField').classList.toggle('hidden',mode==='login');$('authSubmit').textContent=mode==='login'?'Se connecter':'Créer mon compte';$('password').autocomplete=mode==='login'?'current-password':'new-password';$('authError').textContent=''}
 document.querySelectorAll('.auth-tab').forEach(b=>b.onclick=()=>authUI(b.dataset.auth));
 $('authForm').onsubmit=async e=>{e.preventDefault();$('authError').textContent='';try{let body={username:$('username').value.trim(),password:$('password').value,company:$('companyName').value.trim()};let d=await api('/api/'+authMode,body);me=d.user;game=d.game;showGame();}catch(err){$('authError').textContent=err.message}};
-$('logoutBtn').onclick=async()=>{try{await api('/api/logout',{});}catch{}localStorage.removeItem('dct_token');me=null;game=null;$('gameApp').classList.add('hidden');$('authScreen').classList.remove('hidden')};
+$('logoutBtn').onclick=async()=>{stopRealtimeLoop();try{await api('/api/logout',{});}catch{}localStorage.removeItem('dct_token');me=null;game=null;$('gameApp').classList.add('hidden');$('authScreen').classList.remove('hidden')};
 async function boot(){try{let d=await api('/api/me');me=d.user;game=d.game;normalizeGame();showGame()}catch{}}
 function applySeasonalTheme(){
   const season=isChristmasSeason();
@@ -138,7 +139,7 @@ function applySeasonalTheme(){
   const b=$('xmasBanner'); if(b) b.classList.toggle('hidden', !season);
   const nav=document.querySelector('[data-tab="xmas"]'); if(nav) nav.classList.toggle('hidden', !season);
 }
-function showGame(){$('authScreen').classList.add('hidden');$('gameApp').classList.remove('hidden');$('companyLabel').textContent=game.company;$('userLabel').textContent='@'+me.username;setSaveStatus('ok','Session chargée');applySeasonalTheme();ensureAdvent();render()}
+function showGame(){$('authScreen').classList.add('hidden');$('gameApp').classList.remove('hidden');$('companyLabel').textContent=game.company;$('userLabel').textContent='@'+me.username;setSaveStatus('ok','Session chargée');normalizeGame();runRealtimeTick({isCatchup:true});startRealtimeLoop();applySeasonalTheme();ensureAdvent();render()}
 function count(k){return game.items.filter(i=>i.kind===k&&isOperational(i)).length}
 function portFree(item){return portUsed(item.id)<portLimit(item)}
 function addItem(type,slot){let c=catalog.find(x=>x.id===type);if(game.money<c.cost)return toast('Trésorerie insuffisante.');if(game.items.length>=maxSlots())return toast('Salle pleine. Installe une armoire rack pour ajouter 6 emplacements.');if(game.items.some(i=>i.slot===slot))return;game.money-=c.cost;game.items.push({id:uid(),durability:100,kind:c.kind||c.id,catalogId:c.id,name:c.name,icon:c.icon,cost:c.cost,power:c.power,water:c.water,capacity:c.capacity||0,cool:c.cool||0,storage:c.storage||0,powerBonus:c.powerBonus||0,ports:c.ports||0,slot,code:(c.code||({server:'SRV',switch:'SWT',router:'RTR',cooling:'CLM',ups:'UPS',rack:'RCK',firewall:'FWL',generator:'GEN',nas:'NAS',pdu:'PDU',chiller:'CHL',blade:'BLD',switch48:'SW48',routerpro:'RTRP',san:'SAN',loadbalancer:'LB',monitor:'MON',tape:'LTO'}[c.id]||'EQP'))+'-'+String(slot+1).padStart(3,'0')});selectedUid=null;render();toast(c.name+' installé.')}
@@ -162,7 +163,7 @@ function diagnose(){let issues=[],servers=game.items.filter(i=>i.kind==='server'
 function removeCable(id){game.cables=game.cables.filter(c=>c.id!==id);persist();render();toast('Câble retiré.')}
 $('connectBtn').onclick=()=>{let a=$('from').value,b=$('to').value;if(!a||!b||a===b)return toast('Choisis deux équipements différents.');createCable(a,b)};$('autoCableBtn').onclick=autoCable;$('diagnoseBtn').onclick=diagnose;
 function enableOffer(id){if(!game.offers.includes(id)){game.offers.push(id);persist();render();toast('Offre publiée sur ton catalogue.')}}function buyUpgrade(id){let u=upgrades.find(x=>x.id===id);if(game.upgrades.includes(id))return;if(game.money<u.cost)return toast('Fonds insuffisants.');game.money-=u.cost;game.upgrades.push(id);if(id==='fiber')game.reputation=Math.min(100,game.reputation+5);persist();render();toast('Amélioration achetée.')}
-function hireTechnician(){if(game.technician)return toast('Un technicien est déjà employé.');if(game.money<1500)return toast('Fonds insuffisants : recrutement à 1 500 €.');game.money-=1500;game.technician=true;persist();render();toast('Technicien recruté ! Il réparera toutes les machines à chaque clôture du mois.')}
+function hireTechnician(){if(game.technician)return toast('Un technicien est déjà employé.');if(game.money<1500)return toast('Fonds insuffisants : recrutement à 1 500 €.');game.money-=1500;game.technician=true;persist();render();toast('Technicien recruté ! Il réparera toutes les machines à chaque changement de mois IRL.')}
 function repairAllNow(){
   const broken=game.items.filter(i=>durability(i)<100);
   if(!broken.length) return toast('Toutes les machines sont déjà à 100 %.');
@@ -173,64 +174,55 @@ function repairAllNow(){
   persist(); render(); toast(`Maintenance effectuée : ${broken.length} machine(s) réparée(s) pour ${fmt(cost)} €.`);
 }
 function normalizeGame(){ game = DCG.engine.normalizeGame(game); }
-function randomEvent(){
-  const roll=Math.random();
-  if(roll<0.18){
-    const bonus=200+Math.floor(Math.random()*700);
-    return {money:bonus, reputation:1, text:`Contrat bonus : +${fmt(bonus)} €`};
-  }
-  if(roll<0.30){
-    const loss=120+Math.floor(Math.random()*500);
-    return {money:-loss, reputation:-1, text:`Incident électrique : -${fmt(loss)} €`};
-  }
-  if(roll<0.40){
-    return {money:0, reputation:2, text:'Audit réussi : +2 réputation'};
-  }
-  if(roll<0.48 && game.clients.length>0){
-    const lost=game.clients.splice(Math.floor(Math.random()*game.clients.length),1)[0];
-    return {money:0, reputation:-2, text:`Un client est parti (${lost?.name||'client'})`};
-  }
-  if(roll<0.56){
-    const bonus=80+Math.floor(Math.random()*260);
-    return {money:bonus, reputation:0, text:`Optimisation énergie : +${fmt(bonus)} € économisés`};
-  }
-  return {money:0,reputation:0,text:'Mois stable, aucun incident majeur.'};
-}
-function closeMonth(){
+let realtimeTimer=null,countdownTimer=null;
+const MAX_FOREGROUND_GAP_MS=2*60*1000;
+function runRealtimeTick({isCatchup=false,forceVisible=null}={}){
+  if(!game||!me) return;
   normalizeGame();
-  let cap=onlineCapacity(),ex=expenses(),rev=clientRevenue(),net=rev-ex.total;
-  const event=randomEvent();
-  net += event.money;
-  game.month++; game.money+=net;
-  game.reputation=Math.max(0,Math.min(100,game.reputation + (event.reputation||0)));
-  let valid=game.items.filter(i=>i.kind==='server'&&isConnected(i)).length>0&&usedPower()<=powerCap();
-  let prospects=game.offers.length?Math.max(1,Math.floor(game.reputation/22) + (game.upgrades.includes('marketing')?1:0)):0;
-  let room=Math.max(0,cap-game.clients.length);
-  let signed=valid?Math.min(room,prospects):0;
-  const names=['Atelier Pixel','Studio North','BlueFox Games','Maison Lumen','Orion Conseil','PixelCraft','Nova Média','CloudWorks','HexaSoft','DataForge','NeoCloud','LumaWeb'];
-  for(let n=0;n<signed;n++){
-    let available=services.filter(s=>game.offers.includes(s.id));
-    if(!available.length) break;
-    let offer=available[Math.floor(Math.random()*available.length)];
-    game.clients.push({id:uid(),name:names[Math.floor(Math.random()*names.length)]+' '+(game.clients.length+1),offer:offer.id,price:offer.price,since:game.month});
+  const now=Date.now();
+  const rt=DCG.realtime.ensureRealtime(game, now);
+  const gap=rt.lastTickAt==null?0:(now-rt.lastTickAt);
+  const tabVisible=forceVisible!==null?forceVisible:(typeof document==='undefined'?true:!document.hidden);
+  const isActive=!isCatchup && tabVisible && gap<=MAX_FOREGROUND_GAP_MS;
+  const hadTimestamp=rt.lastTickAt!=null;
+  const res=DCG.realtime.advanceRealtime(game,{now,visible:isActive,rates,services});
+  if(!hadTimestamp||res.settledHours>0||res.clockRewound||(now-(lastSavedAt||0)>=60000)){
+    persist();
   }
-  if(!valid&&game.offers.length)game.reputation=Math.max(0,game.reputation-3);
-  else if(signed)game.reputation=Math.min(100,game.reputation+Math.min(3,signed));
-  if(net<0)game.reputation=Math.max(0,game.reputation-1);
-  if(usedPower()>powerCap()){ game.reputation=Math.max(0,game.reputation-2); }
-  let failed=[];for(let item of game.items){if(durability(item)>0){const wear = 2+Math.floor(Math.random()*4) + (usedPower()>powerCap()?2:0); item.durability=Math.max(0,durability(item)-wear); if(item.durability===0)failed.push(item.code||equipCode(item));}}
-  let repaired=0;if(game.technician){for(let item of game.items){if(durability(item)<100){item.durability=100;repaired++;}}}
-  const events=[event.text];
-  if(failed.length) events.push(`${failed.length} panne(s): ${failed.slice(0,2).join(', ')}${failed.length>2?'…':''}`);
-  if(game.technician) events.push(`${repaired} machine(s) remises à 100%`);
-  if(!valid && game.offers.length) events.push('Service instable: réputation impactée');
-  game.lastLedger={revenue:rev,electricity:ex.electricity,water:ex.water,maintenance:ex.maintenance,net,events};
-  game.history.push({month:game.month,revenue:rev,costs:ex.total,net,events});
-  if(game.history.length>60) game.history=game.history.slice(-60);
-  persist();render();
-  toast(`Mois ${game.month} : ${signed} nouveau(x) client(s) · ${event.text} · ${net>=0?'+':''}${fmt(net)} €`);
+  if(res.settledHours>0){
+    render();
+    if(isCatchup){
+      const capMsg=res.cappedOffline?' (plafonné à 24 h)':'';
+      toast(`Hors-ligne ${res.settledHours} h${capMsg} · paye à 50 % : ${res.net>=0?'+':''}${fmt(res.net)} €`);
+    }else{
+      const evMsg=res.monthlyEvent&&res.monthlyEvent.text?` · ${res.monthlyEvent.text}`:'';
+      const cliMsg=res.signedClients?` · +${res.signedClients} client(s)`:'';
+      toast(`Bilan horaire IRL : ${res.net>=0?'+':''}${fmt(res.net)} €${cliMsg}${evMsg}`);
+    }
+  }else{
+    renderIrlClock();
+  }
 }
-$('nextCycle').onclick=closeMonth;
+function startRealtimeLoop(){
+  stopRealtimeLoop();
+  realtimeTimer=setInterval(()=>runRealtimeTick({isCatchup:false}),10000);
+  countdownTimer=setInterval(()=>{if(game&&me) renderIrlClock();},1000);
+}
+function stopRealtimeLoop(){
+  clearInterval(realtimeTimer); realtimeTimer=null;
+  clearInterval(countdownTimer); countdownTimer=null;
+}
+if(typeof document!=='undefined'){
+  document.addEventListener('visibilitychange',()=>{
+    if(!game||!me) return;
+    if(document.hidden){
+      runRealtimeTick({isCatchup:false,forceVisible:true});
+      persist(true);
+    }else{
+      runRealtimeTick({isCatchup:true});
+    }
+  });
+}
 const repairBtn=$('repairAllBtn'); if(repairBtn) repairBtn.onclick=repairAllNow;
 let saveTimer=null,saveInFlight=false,saveAgain=false,lastSavedAt=null;
 function setSaveStatus(state,msg){

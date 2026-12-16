@@ -20,8 +20,8 @@ $BT/aapt2 link \
   -A assets \
   --min-sdk-version 21 \
   --target-sdk-version 36 \
-  --version-code 11 \
-  --version-name 1.5.5 \
+  --version-code 12 \
+  --version-name 1.6.0 \
   --auto-add-overlay
 
 echo "[3/7] Java..."

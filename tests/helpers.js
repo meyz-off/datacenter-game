@@ -10,7 +10,7 @@ Object.defineProperty(global, 'localStorage', {
     removeItem(k) { delete this._data[k]; }
   }
 });
-for (const name of ['utils', 'catalog', 'state', 'network', 'economy', 'engine', 'accounts']) {
+for (const name of ['utils', 'catalog', 'state', 'network', 'economy', 'realtime', 'engine', 'accounts']) {
   require('../js/' + name + '.js');
 }
 module.exports = globalThis.DCG;

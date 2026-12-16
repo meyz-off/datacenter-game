@@ -1,6 +1,6 @@
 {
   "name": "datacenter-game",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "private": true,
   "description": "DataCenter Game — client web partagé (web, APK Android, application desktop Electron)",
   "scripts": {

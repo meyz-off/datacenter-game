@@ -11,7 +11,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const failures = [];
 const check = (ok, label) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${label}`); if (!ok) failures.push(label); };
 
-const modules = ['utils', 'catalog', 'state', 'network', 'economy', 'engine', 'accounts', 'ui'];
+const modules = ['utils', 'catalog', 'state', 'network', 'economy', 'realtime', 'engine', 'accounts', 'ui'];
 const html = read('index.html');
 check(modules.every((m) => fs.existsSync(path.join(ROOT, 'js', m + '.js'))), 'modules JavaScript présents');
 check(fs.existsSync(path.join(ROOT, 'js', 'update-core.js')), 'module update-core présent');

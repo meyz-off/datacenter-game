@@ -27,13 +27,14 @@ Le même jeu est utilisé partout. Les fichiers à la racine sont la source de v
 | `js/catalog.js` | 43 équipements, Wiki, offres et améliorations |
 | `js/network.js` | Câblage, ports, connectivité jusqu’au routeur, capacité en ligne |
 | `js/economy.js` | Électricité, eau, puissance, stockage, factures, revenus |
+| `js/realtime.js` | Temps réel IRL, mois calendaire, paye 100 % / 50 % hors-ligne (max 24 h) |
 | `js/state.js` | Durabilité, normalisation et migration des sauvegardes |
 | `js/accounts.js` | API distante, jeton de session, base d’URL configurable |
 | `js/utils.js` | Formatage, recherche, identifiants |
 | `js/engine.js` | Agrégateur de compatibilité (`DCG.engine.*`) |
 | `js/ui.js` | Rendu de l’interface (DOM), séparé de la logique de jeu |
 
-Ordre de chargement : `config.js` → `utils` → `catalog` → `state` → `network` → `economy` → `engine` → `accounts` → `ui` → `game.js`.
+Ordre de chargement : `config.js` → `utils` → `catalog` → `state` → `network` → `economy` → `realtime` → `engine` → `accounts` → `ui` → `game.js`.
 
 ## Configuration `API_BASE`
 
@@ -101,7 +102,7 @@ gh release create v1.5.5 --title "DataCenter Game v1.5.5" --notes "..."
 gh release upload v1.5.5 DataCenterGame.apk dist/web/* desktop/dist/*.exe desktop/dist/*.AppImage
 ```
 
-Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.5.5** ; l’APK correspondant utilise `versionCode 11` / `versionName 1.5.5`.
+Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.6.0** ; l’APK correspondant utilise `versionCode 12` / `versionName 1.6.0`.
 
 ## Mise à jour automatique
 
@@ -119,6 +120,6 @@ Le client détecte la version cible via `update.json` (servi avec le site) :
 
 Cette vérification vient de Google/Android pour tout APK installé hors Play Store ; elle ne peut pas être supprimée depuis l’APK lui-même.
 
-## À venir (v1.6, non implémenté)
+## Temps réel IRL (v1.6.0)
 
-Mois en temps réel, suppression de « Clôturer le mois », gains 100 % lorsque la page est visible et 50 % lorsqu’elle est fermée/en arrière-plan, anti-farming, plafond de cumul hors-ligne et événements aléatoires une fois par mois.
+Mois calendaire en temps réel, suppression de « Clôturer le mois », gains et factures calculés chaque heure au prorata du mois réel, paye à 100 % lorsque la page est visible et à 50 % lorsqu’elle est fermée ou en arrière-plan (plafonné à 24 h), anti-farming (détection de recul d’horloge et de mise en veille) et un événement aléatoire par mois IRL.

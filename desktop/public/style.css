@@ -390,3 +390,5 @@ body.christmas .primary{background:linear-gradient(120deg,#1f8a5b,#b23b4f)}
 .advent-day.claimed .advent-state{color:#ffd37a}
 @media(max-width:900px){.advent-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.xmas-hero{flex-direction:column}}
 @media(max-width:560px){.advent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.advent-day{min-height:108px}}
+.irl-pill{padding:9px 12px;border-radius:10px;border:1px solid #2d6d62;background:#102935;color:#8ce8d7;font:700 11px 'DM Mono';white-space:nowrap}
+.irl-pill.is-offline{border-color:#7d6934;background:#262012;color:#ffd97a}
