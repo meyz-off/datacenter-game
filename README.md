@@ -102,7 +102,7 @@ gh release create v1.5.5 --title "DataCenter Game v1.5.5" --notes "..."
 gh release upload v1.5.5 DataCenterGame.apk dist/web/* desktop/dist/*.exe desktop/dist/*.AppImage
 ```
 
-Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.6.0** ; l’APK correspondant utilise `versionCode 12` / `versionName 1.6.0`.
+Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.6.0** ; l’APK correspondant utilise `versionCode 11` / `versionName 1.6.0`.
 
 ## Mise à jour automatique
 
