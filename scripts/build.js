@@ -24,6 +24,7 @@ for (const src of scripts) {
 copy('index.html', path.join(out, 'index.html'));
 copy('style.css', path.join(out, 'style.css'));
 copy('manifest.json', path.join(out, 'manifest.json'));
+if (fs.existsSync(path.join(ROOT, 'update.json'))) copy('update.json', path.join(out, 'update.json'));
 for (const file of fs.readdirSync(path.join(ROOT, 'js'))) {
   if (file.endsWith('.js')) copy(path.join('js', file), path.join(out, 'js', file));
 }

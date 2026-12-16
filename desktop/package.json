@@ -1,6 +1,6 @@
 {
   "name": "datacenter-game",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "DataCenter Game \u2014 version desktop",
   "main": "main.js",
   "scripts": {
