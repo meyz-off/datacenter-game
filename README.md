@@ -90,11 +90,11 @@ Le workflow `.github/workflows/build-desktop.yml` :
 Il **ne crée plus de release** et n’écrase aucune release existante. La release est publiée manuellement avec les artefacts vérifiés :
 
 ```bash
-gh release create v1.5.2 --title "DataCenter Game v1.5.2" --notes "..."
-gh release upload v1.5.2 DataCenterGame.apk dist/web/* desktop/dist/*.exe desktop/dist/*.AppImage
+gh release create v1.5.3 --title "DataCenter Game v1.5.3" --notes "..."
+gh release upload v1.5.3 DataCenterGame.apk dist/web/* desktop/dist/*.exe desktop/dist/*.AppImage
 ```
 
-Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.5.2** ; l’APK correspondant utilise `versionCode 8` / `versionName 1.5.2`.
+Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.5.3** ; l’APK correspondant utilise `versionCode 9` / `versionName 1.5.3`.
 
 ## Installer sur Android
 

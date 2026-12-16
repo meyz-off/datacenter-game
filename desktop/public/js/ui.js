@@ -187,7 +187,17 @@ function renderFinance(){
   $('history').innerHTML=game.history.length?game.history.slice().reverse().map(h=>`<div class="history-row"><div><b>Mois ${h.month}</b> · revenus ${fmt(h.revenue)} € · charges ${fmt(h.costs)} € · net <b class="${h.net>=0?'ledger-good':'ledger-bad'}">${h.net>=0?'+':''}${fmt(h.net)} €</b></div>${(h.events&&h.events.length)?`<small>${esc(h.events[0])}${h.events.length>1?' · +'+(h.events.length-1)+' autre(s)':''}</small>`:''}</div>`).join(''):'<p class="muted">Aucun mois clôturé.</p>';
 }
 
+    function renderTutorial(){
+      $('tutorialPanel').innerHTML = `
+<div class="side-card"><h3>1 · Compte</h3><p class="muted">Crée un compte ou connecte-toi. Les comptes, les sauvegardes et le classement vivent sur le serveur du jeu.</p></div>
+<div class="side-card"><h3>2 · Construction</h3><p class="muted">Ouvre l’onglet Datacenter : choisis des équipements dans le catalogue, puis clique sur une case vide de la salle.</p></div>
+<div class="side-card"><h3>3 · Réseau</h3><p class="muted">Relie les serveurs au switch, puis les switches au routeur (pare-feu ou répartiteur facultatif). Utilise « Câblage automatique » ou le bouton « Diagnostiquer le réseau ».</p></div>
+<div class="side-card"><h3>4 · Offres & clients</h3><p class="muted">Dans Clients & services, publie des offres ; elles attirent des clients à chaque clôture de mois.</p></div>
+<div class="side-card"><h3>5 · Finances</h3><p class="muted">Consulte le bilan mensuel (électricité, eau, revenus) et clôture le mois avec « Clôturer le mois ».</p></div>
+<div class="side-card"><h3>6 · Aide</h3><p class="muted">Le Wiki des machines décrit chaque équipement ; le classement global montre la valeur des entreprises.</p></div>
+`;
+    }
     return { sync, renderAdvent, renderWiki, render, renderCatalog, renderRoom,
-      renderSelection, renderHealth, renderNetwork, renderBusiness, renderFinance };
+      renderSelection, renderHealth, renderNetwork, renderBusiness, renderFinance, renderTutorial };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

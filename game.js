@@ -100,6 +100,7 @@ function renderHealth(){syncUI();return ui.renderHealth()}
 function renderNetwork(){syncUI();return ui.renderNetwork()}
 function renderBusiness(){syncUI();return ui.renderBusiness()}
 function renderFinance(){syncUI();return ui.renderFinance()}
+function renderTutorial(){syncUI();return ui.renderTutorial()}
 
 // --- Adaptateurs : le moteur reste pur (paramètres explicites), l'UI garde ses
 // --- fonctions historiques sans argument qui lisent l'état global `game`/`rates`.
@@ -257,7 +258,7 @@ async function ranking(){
   }catch(e){toast(e.message)}
 }
 $('refreshRanking').onclick=ranking;
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');if(b.dataset.tab==='ranking')ranking();else if(b.dataset.tab==='wiki')renderWiki($('wikiSearch').value);else if(b.dataset.tab==='xmas')renderAdvent();else render()});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');if(b.dataset.tab==='ranking')ranking();else if(b.dataset.tab==='wiki')renderWiki($('wikiSearch').value);else if(b.dataset.tab==='xmas')renderAdvent();else if(b.dataset.tab==='tutorial')renderTutorial();else render()});
 
 ui = DCG.createUI({
   data: { catalog, wikiEntries, services, upgrades },
