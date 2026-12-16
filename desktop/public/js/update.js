@@ -1,18 +1,66 @@
-// Vérifie update.json et affiche une bannière si une version plus récente existe.
+// Détection de mise à jour et lancement de l'installation selon la plateforme.
+// Les clients natifs exposent window.dcgUpdater (Electron preload / bridge Android).
 (function () {
   'use strict';
-  const banner = document.getElementById('updateBanner');
-  const versionEl = document.getElementById('updateVersion');
-  const btn = document.getElementById('updateNowBtn');
-  if (!banner || !versionEl || !btn) return;
-  fetch('update.json')
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('bad'))))
-    .then((data) => {
-      if (data && data.latestVersion && data.latestVersion !== data.currentVersion) {
-        versionEl.textContent = 'v' + data.latestVersion;
-        banner.classList.remove('hidden');
-        btn.onclick = () => { window.open(data.releaseUrl, '_blank'); };
+
+  var core = window.DCGUpdateCore;
+  var banner = document.getElementById('updateBanner');
+  var versionEl = document.getElementById('updateVersion');
+  var btn = document.getElementById('updateNowBtn');
+  if (!core || !banner || !versionEl || !btn) return;
+
+  function platform() {
+    var ua = navigator.userAgent || '';
+    if (/Android/i.test(ua)) return 'android';
+    if (/Windows/i.test(ua)) return 'windows';
+    if (/Linux|X11/i.test(ua)) return 'linux';
+    return 'web';
+  }
+
+  function hasBridge() {
+    return !!(window.dcgUpdater && typeof window.dcgUpdater.check === 'function' &&
+      typeof window.dcgUpdater.install === 'function');
+  }
+
+  function loadManifest() {
+    if (hasBridge()) {
+      return Promise.resolve()
+        .then(function () { return window.dcgUpdater.check(); })
+        .then(function (value) { return typeof value === 'string' ? JSON.parse(value) : value; });
+    }
+    return fetch('update.json')
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('bad response')); });
+  }
+
+  function currentVersion(manifest) {
+    if (window.dcgUpdater && typeof window.dcgUpdater.version === 'function') {
+      return window.dcgUpdater.version();
+    }
+    return (manifest && manifest.currentVersion) || '0.0.0';
+  }
+
+  function show(manifest) {
+    if (!manifest) return;
+    if (!core.isNewer(manifest.latestVersion, currentVersion(manifest))) {
+      banner.classList.add('hidden');
+      return;
+    }
+    versionEl.textContent = 'v' + manifest.latestVersion;
+    banner.classList.remove('hidden');
+    btn.onclick = function () {
+      if (hasBridge()) {
+        try { window.dcgUpdater.install(JSON.stringify(manifest)); } catch (e) { /* ignoré */ }
+        return;
       }
-    })
-    .catch(() => {});
+      var url = core.assetFor(manifest, platform()) || manifest.releaseUrl;
+      if (url) window.open(url, '_blank');
+    };
+  }
+
+  // Les clients Android appellent ce callback quand le manifeste est prêt.
+  window.dcgOnUpdateInfo = function (json) {
+    try { show(typeof json === 'string' ? JSON.parse(json) : json); } catch (e) { /* ignoré */ }
+  };
+
+  loadManifest().then(show).catch(function () { /* hors ligne : rien à afficher */ });
 })();

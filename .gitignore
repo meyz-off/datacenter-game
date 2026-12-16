@@ -10,3 +10,4 @@ dist/
 *.exe
 *.AppImage
 *.tar.gz
+!android/build.sh

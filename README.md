@@ -97,11 +97,19 @@ Le workflow `.github/workflows/build-desktop.yml` :
 Il **ne crée plus de release** et n’écrase aucune release existante. La release est publiée manuellement avec les artefacts vérifiés :
 
 ```bash
-gh release create v1.5.4 --title "DataCenter Game v1.5.4" --notes "..."
-gh release upload v1.5.4 DataCenterGame.apk dist/web/* desktop/dist/*.exe desktop/dist/*.AppImage
+gh release create v1.5.5 --title "DataCenter Game v1.5.5" --notes "..."
+gh release upload v1.5.5 DataCenterGame.apk dist/web/* desktop/dist/*.exe desktop/dist/*.AppImage
 ```
 
-Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.5.4** ; l’APK correspondant utilise `versionCode 10` / `versionName 1.5.4`.
+Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.5.5** ; l’APK correspondant utilise `versionCode 11` / `versionName 1.5.5`.
+
+## Mise à jour automatique
+
+Le client détecte la version cible via `update.json` (servi avec le site) :
+
+- **Web** : bannière « Mise à jour disponible » avec bouton vers la release GitHub.
+- **Android** : le bridge natif (`window.dcgUpdater`) récupère le manifeste, propose une confirmation, télécharge le paquet avec `DownloadManager`, puis ouvre l’installateur système (`ACTION_VIEW` sur l’APK).
+- **Windows / Linux** : Electron expose le même pont via `preload.js` ; la confirmation, le téléchargement et l’ouverture de l’installateur (Setup exe / AppImage) se font dans le processus principal, sans désactiver `webSecurity` ni `contextIsolation`.
 
 ## Installer sur Android
 
