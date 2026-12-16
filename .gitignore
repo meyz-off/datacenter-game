@@ -1,3 +1,5 @@
 *.jks
 build.sh
 *.idsig
+node_modules/
+desktop/dist/

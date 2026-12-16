@@ -1,0 +1,58 @@
+name: Build desktop (Windows + Linux)
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx electron-builder --win --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: desktop/dist/*.exe
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.5
+          overwrite_files: true
+          files: desktop/dist/*.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx electron-builder --linux --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-binaries
+          path: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.tar.gz
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.5
+          overwrite_files: true
+          files: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.tar.gz

@@ -1,0 +1,11 @@
+{
+  "name": "DataCenter Game",
+  "short_name": "DC Game",
+  "description": "Gestion de ton entreprise de datacenter",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "lang": "fr"
+}
