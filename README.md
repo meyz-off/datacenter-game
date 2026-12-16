@@ -7,6 +7,13 @@ Jeu de gestion de datacenter jouable sur le **web**, sur **Android** (APK WebVie
 - Releases : https://github.com/meyz-off/datacenter-game/releases
 - Bêta publique lancée le 16 décembre 2026 à 15 h (heure de France)
 
+## Fonctionnalités
+
+- Interface en français, navigation par onglets (Datacenter, Réseau visuel, Clients & services, Finances, Classement, Tutoriel, Mises à jour, Wiki).
+- Tutoriel en 6 étapes, accessible via l’onglet « Tutoriel ».
+- Compte, sauvegardes et classement centralisés sur l’API du site.
+- Mêmes 43 équipements, mêmes fonctionnalités que les versions précédentes.
+
 ## Architecture du client
 
 Le même jeu est utilisé partout. Les fichiers à la racine sont la source de vérité ; ils sont copiés dans `desktop/public/` et dans les `assets/` de l’APK.
