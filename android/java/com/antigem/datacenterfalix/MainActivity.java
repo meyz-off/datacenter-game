@@ -207,7 +207,8 @@ public class MainActivity extends Activity {
     private void installApk(Uri uri) {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            // L’APK est un binaire ; ne pas déclarer un type « package-archive ».
+            intent.setDataAndType(uri, "application/octet-stream");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (Exception e) {
