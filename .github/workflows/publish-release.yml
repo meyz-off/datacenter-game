@@ -12,7 +12,7 @@ on:
       tag_name:
         description: "Tag correspondant à desktop/package.json (ex. v1.6.0)"
         required: true
-        default: "v1.6.2"
+        default: "v1.6.3"
         type: string
       prerelease:
         description: "Publier comme préversion"
@@ -24,7 +24,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ inputs.tag_name || 'v1.6.2' }}
+  group: release-${{ inputs.tag_name || 'v1.6.3' }}
   cancel-in-progress: false
 
 jobs:
@@ -152,7 +152,7 @@ jobs:
   android:
     name: Application Android (APK)
     # L'absence de secrets de signature ne bloque plus les autres plateformes.
-    continue-on-error: true
+    continue-on-error: false
     runs-on: ubuntu-latest
     needs: validate
     steps:
@@ -213,8 +213,8 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
             echo "Keystore présent : APK signé avec la clé existante."
           else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Keystore absent : création d’un APK non signé. Il devra être signé avant installation."
+            echo "::error::Keystore de signature absent ou secrets incomplets. Publication Android annulée pour éviter un APK non signé."
+            exit 1
           fi
       - name: Compiler l’APK Android
         working-directory: android
@@ -233,9 +233,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-android
-          path: |
-            android/app-release.apk
-            android/app-release-unsigned.apk
+          path: android/app-release.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -255,8 +253,6 @@ jobs:
         run: |
           if [ -f release-assets/app-release.apk ]; then
             mv release-assets/app-release.apk release-assets/DataCenterGame.apk
-          elif [ -f release-assets/app-release-unsigned.apk ]; then
-            mv release-assets/app-release-unsigned.apk release-assets/DataCenterGame-unsigned.apk
           else
             echo "::error::Aucun APK produit."
             exit 1
@@ -280,6 +276,6 @@ jobs:
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           draft: false
-          prerelease: ${{ inputs.prerelease != false }}
+          prerelease: ${{ inputs.prerelease == true }}
           fail_on_unmatched_files: true
           files: release-assets/*
