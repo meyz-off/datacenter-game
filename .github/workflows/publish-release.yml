@@ -6,7 +6,7 @@ on:
       tag_name:
         description: "Tag correspondant à desktop/package.json (ex. v1.6.0)"
         required: true
-        default: "v1.6.0"
+        default: "v1.6.1"
         type: string
       prerelease:
         description: "Publier comme préversion"
@@ -40,11 +40,20 @@ jobs:
         shell: bash
         env:
           RELEASE_TAG: ${{ inputs.tag_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="$(node -p "require('./desktop/package.json').version")"
           TAG="${RELEASE_TAG#v}"
           if [ "$TAG" != "$VERSION" ]; then
             echo "::error::Le tag $RELEASE_TAG ne correspond pas à desktop/package.json ($VERSION). Mets d'abord les versions à jour."
+            exit 1
+          fi
+          if git ls-remote --exit-code origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::error::Le tag $RELEASE_TAG existe déjà. Choisis une nouvelle version pour ne pas écraser une publication."
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::error::Une Release existe déjà pour $RELEASE_TAG. Aucune publication ne sera écrasée."
             exit 1
           fi
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
