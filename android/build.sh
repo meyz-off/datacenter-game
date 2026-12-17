@@ -14,9 +14,11 @@ AJAR="$SDK_ROOT/platforms/android-$PLATFORM_VERSION/android.jar"
 KEYSTORE="${KEYSTORE_PATH:-release.jks}"
 SIGN_APK="${SIGN_APK:-true}"
 
-for tool in aapt2 javac zip d8 zipalign apksigner; do
+# javac est fourni par le JDK (setup-java), pas par Android Build Tools.
+for tool in aapt2 zip d8 zipalign apksigner; do
   [[ -x "$BT/$tool" ]] || { echo "Outil Android introuvable : $BT/$tool" >&2; exit 1; }
 done
+command -v javac >/dev/null 2>&1 || { echo "javac introuvable : vérifie l'installation du JDK." >&2; exit 1; }
 [[ -f "$AJAR" ]] || { echo "Plateforme Android introuvable : $AJAR" >&2; exit 1; }
 [[ -d res && -d assets ]] || { echo "Les dossiers res/ et assets/ doivent être préparés avant le build." >&2; exit 1; }
 : "${VERSION_NAME:?VERSION_NAME manquant}"
@@ -76,7 +78,7 @@ if [[ "$SIGN_APK" == "true" ]]; then
 else
   echo "[6/7] Signature ignorée : aucun keystore sûr disponible."
   cp build/aligned.apk app-release-unsigned.apk
-  echo "[7/7] Vérification de l’APK non signé..."
+  echo "[7/7] Vérification de l'APK non signé..."
   "$BT/aapt2" dump badging app-release-unsigned.apk | head -20
   ls -lh app-release-unsigned.apk
 fi
