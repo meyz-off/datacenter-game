@@ -1,17 +1,12 @@
-name: Publish GitHub Release
+name: Build and publish multiplatform release
 
 on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Tag de la version (ex. v1.6.1)"
+        description: "Tag correspondant à desktop/package.json (ex. v1.6.0)"
         required: true
-        default: "v1.6.1"
-        type: string
-      release_name:
-        description: "Nom affiché de la release"
-        required: true
-        default: "DataCenter Tycoon v1.6.1"
+        default: "v1.6.0"
         type: string
       prerelease:
         description: "Publier comme préversion"
@@ -22,16 +17,221 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ inputs.tag_name }}
+  cancel-in-progress: false
+
 jobs:
-  publish:
+  validate:
+    name: Tests et validation
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
     steps:
-      - name: Create GitHub Release
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Lire et vérifier la version
+        id: version
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag_name }}
+        run: |
+          VERSION="$(node -p "require('./desktop/package.json').version")"
+          TAG="${RELEASE_TAG#v}"
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "::error::Le tag $RELEASE_TAG ne correspond pas à desktop/package.json ($VERSION). Mets d'abord les versions à jour."
+            exit 1
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Installer les dépendances
+        run: npm ci
+      - name: Tests unitaires
+        run: npm test
+      - name: Contrôles de cohérence et sécurité
+        run: npm run check
+      - name: Construire le bundle Web
+        run: npm run build
+
+  web:
+    name: Paquet Web
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run build
+      - name: Créer l'archive Web
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          mkdir -p release-assets
+          cd dist/web
+          zip -qr "../../release-assets/DataCenterGame-Web-${VERSION}.zip" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  desktop:
+    name: Application desktop (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-latest
+            platform: linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Synchroniser le client partagé
+        shell: bash
+        run: |
+          npm ci
+          npm run build
+          node -e "const fs=require('fs');fs.rmSync('desktop/public',{recursive:true,force:true});fs.mkdirSync('desktop/public',{recursive:true});fs.cpSync('dist/web','desktop/public',{recursive:true});fs.copyFileSync('app-icon.png','desktop/public/app-icon.png')"
+      - name: Installer les dépendances Electron
+        run: npm --prefix desktop ci
+      - name: Construire les paquets
+        run: npm --prefix desktop run dist
+      - name: Joindre les fichiers Windows
+        if: matrix.platform == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: |
+            desktop/dist/*.exe
+            !desktop/dist/**/win-unpacked/**
+          if-no-files-found: error
+          retention-days: 7
+      - name: Joindre les fichiers Linux
+        if: matrix.platform == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: |
+            desktop/dist/*.AppImage
+            desktop/dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Application Android (APK)
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer Java et Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Installer les outils Android
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Préparer les ressources et le client
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          npm ci
+          npm run build
+          mkdir -p android/assets android/res/values
+          cp -a dist/web/. android/assets/
+          cp -a android-res/. android/res/
+          cat > android/res/values/strings.xml <<'EOF'
+          <resources>
+              <string name="app_name">DataCenter Game</string>
+          </resources>
+          EOF
+          cat > android/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:colorAccent">#2563eb</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:statusBarColor">#101827</item>
+                  <item name="android:navigationBarColor">#101827</item>
+              </style>
+          </resources>
+          EOF
+          VERSION_CODE="$(node -e "const [a,b,c]=process.env.VERSION.split('.').map(Number);process.stdout.write(String(a*10000+b*100+c))")"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+      - name: Vérifier la clé de signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Configure les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS et ANDROID_KEY_PASSWORD avec la clé de signature déjà utilisée par l'application."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/release.jks
+      - name: Compiler et signer l'APK
+        working-directory: android
+        env:
+          VERSION_NAME: ${{ needs.validate.outputs.version }}
+          KEYSTORE_PATH: release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+        run: |
+          chmod +x build.sh
+          ./build.sh
+      - name: Publier l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: android/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publier la Release GitHub
+    runs-on: ubuntu-latest
+    needs: [validate, web, desktop, android]
+    steps:
+      - name: Télécharger tous les paquets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+      - name: Renommer l'APK
+        run: mv release-assets/app-release.apk release-assets/DataCenterGame.apk
+      - name: Vérifier les fichiers de livraison
+        run: |
+          echo "Fichiers inclus dans la release :"
+          find release-assets -maxdepth 1 -type f -printf '%f (%s octets)\n' | sort
+          test -n "$(find release-assets -maxdepth 1 -type f -print -quit)"
+      - name: Créer la Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag_name }}
-          name: ${{ inputs.release_name }}
+          name: DataCenter Game ${{ inputs.tag_name }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           draft: false
           prerelease: ${{ inputs.prerelease }}
+          fail_on_unmatched_files: true
+          files: release-assets/*
