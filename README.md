@@ -127,6 +127,8 @@ La version applicative est définie dans `desktop/package.json`. Le tag de relea
 
 Les binaires et archives générés ne sont pas versionnés dans Git (`.gitignore`). Le workflow ne modifie pas les données de jeu des utilisateurs.
 
+Après publication réussie de la Release, déployer également le fichier `update.json` sur l'hébergement de production (`datacenter-game.falix.org`) pour que les applications Android et desktop détectent la nouvelle version. Ne pas déployer ce manifeste avant que les fichiers de la Release soient disponibles.
+
 ## Mise à jour automatique
 
 Le client détecte la version cible via `update.json` (servi avec le site) :
