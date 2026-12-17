@@ -1,0 +1,37 @@
+name: Publish GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Tag de la version (ex. v1.6.1)"
+        required: true
+        default: "v1.6.1"
+        type: string
+      release_name:
+        description: "Nom affiché de la release"
+        required: true
+        default: "DataCenter Tycoon v1.6.1"
+        type: string
+      prerelease:
+        description: "Publier comme préversion"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_name }}
+          name: ${{ inputs.release_name }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ inputs.prerelease }}
