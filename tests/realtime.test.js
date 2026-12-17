@@ -101,6 +101,24 @@ test('anti-farming : recul d’horloge ignoré et un seul événement par mois I
   assert.equal(eventCount, 1);
 });
 
+test('une surcharge ne retire jamais deux points de réputation pendant la même heure', () => {
+  const t0 = Date.UTC(2026, 11, 16, 10, 0, 0);
+  const game = makeConnectedGame();
+  game.items[0].power = 30;
+  let randomCalls = 0;
+  const rng = () => { randomCalls++; return 0; };
+  const noEvent = () => ({ money: 0, reputation: 0, text: 'Stable' });
+
+  DCG.realtime.advanceRealtime(game, { now: t0, visible: true, random: rng, eventFn: noEvent });
+  const result = DCG.realtime.advanceRealtime(game, {
+    now: t0 + HOUR, visible: true, random: rng, eventFn: noEvent
+  });
+
+  assert.equal(result.settledHours, 1);
+  assert.equal(game.reputation, 49);
+  assert.equal(randomCalls, 1, 'une seule tentative de pénalité de réputation');
+});
+
 test('changement de mois IRL archive l’historique et répare si technicien recruté', () => {
   const t0 = new Date(2026, 11, 31, 21, 0, 0).getTime(); // 31 déc. 21:00 heure locale
   const game = makeConnectedGame();

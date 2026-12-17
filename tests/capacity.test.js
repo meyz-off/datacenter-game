@@ -38,12 +38,13 @@ test('powerCap ajoute groupes électrogènes et bonus PDU', () => {
   assert.equal(DCG.economy.powerCap(game), 12 + 5 + 14);
 });
 
-test('storageCapacity et maxSlots suivent les équipements', () => {
+test('storageCapacity et maxSlots suivent les équipements opérationnels', () => {
   const game = { items: [
     { id: 'n1', kind: 'nas', durability: 100, storage: 20 },
     { id: 'n2', kind: 'nas', durability: 0, storage: 100 },
     { id: 'r1', kind: 'rack', durability: 100 },
-    { id: 'r2', kind: 'rack', durability: 100 }
+    { id: 'r2', kind: 'rack', durability: 100 },
+    { id: 'r3', kind: 'rack', durability: 0 }
   ] };
   assert.equal(DCG.economy.storageCapacity(game), 20);
   assert.equal(DCG.economy.maxSlots(game), 24 + 12);
