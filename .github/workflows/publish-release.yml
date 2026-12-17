@@ -6,6 +6,7 @@ on:
       - fix/audit-api-client-security
     paths:
       - .github/workflows/publish-release.yml
+      - android/build.sh
   workflow_dispatch:
     inputs:
       tag_name:
