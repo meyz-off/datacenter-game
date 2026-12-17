@@ -228,6 +228,11 @@ jobs:
           merge-multiple: true
       - name: Renommer l'APK
         run: mv release-assets/app-release.apk release-assets/DataCenterGame.apk
+      - name: Générer les sommes de contrôle SHA-256
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cd ..
       - name: Vérifier les fichiers de livraison
         run: |
           echo "Fichiers inclus dans la release :"
