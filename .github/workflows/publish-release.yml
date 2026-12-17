@@ -154,9 +154,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
-      - name: Installer les outils Android
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Configurer Android SDK sans le paquet obsolète "tools"
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+      - name: Installer la plateforme et les Build Tools Android
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Préparer les ressources et le client
         env:
           VERSION: ${{ needs.validate.outputs.version }}
