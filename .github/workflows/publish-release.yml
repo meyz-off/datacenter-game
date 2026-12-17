@@ -198,19 +198,24 @@ jobs:
           EOF
           VERSION_CODE="$(node -e "const [a,b,c]=process.env.VERSION.split('.').map(Number);process.stdout.write(String(a*10000+b*100+c))")"
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
-      - name: Vérifier la clé de signature
+      - name: Détecter la disponibilité de la clé de signature
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
         run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Configure les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS et ANDROID_KEY_PASSWORD avec la clé de signature déjà utilisée par l'application."
-            exit 1
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/release.jks
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Keystore présent : APK signé avec la clé existante."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Keystore absent : création d’un APK non signé. Il devra être signé avant installation."
           fi
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/release.jks
-      - name: Compiler et signer l'APK
+      - name: Compiler l’APK Android
         working-directory: android
         env:
           VERSION_NAME: ${{ needs.validate.outputs.version }}
@@ -218,6 +223,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SIGN_APK: ${{ steps.signing.outputs.available }}
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: |
           chmod +x build.sh
@@ -226,7 +232,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-android
-          path: android/app-release.apk
+          path: |
+            android/app-release.apk
+            android/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -246,8 +254,11 @@ jobs:
         run: |
           if [ -f release-assets/app-release.apk ]; then
             mv release-assets/app-release.apk release-assets/DataCenterGame.apk
+          elif [ -f release-assets/app-release-unsigned.apk ]; then
+            mv release-assets/app-release-unsigned.apk release-assets/DataCenterGame-unsigned.apk
           else
-            echo "APK non inclus : secrets de signature Android absents ou compilation Android en échec."
+            echo "::error::Aucun APK produit."
+            exit 1
           fi
       - name: Générer les sommes de contrôle SHA-256
         run: |
