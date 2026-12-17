@@ -1,8 +1,8 @@
 {
   "ok": true,
   "game": "DataCenter Game",
-  "version": "1.6.0",
-  "release": "https://github.com/meyz-off/datacenter-game/releases/tag/v1.6.0",
+  "version": "1.6.1",
+  "release": "https://github.com/meyz-off/datacenter-game/releases/tag/v1.6.1",
   "repo": "https://github.com/meyz-off/datacenter-game",
   "platforms": [
     "Android",
