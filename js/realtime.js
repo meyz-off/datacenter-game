@@ -268,11 +268,12 @@
             game.reputation = Math.min(100, (Number(game.reputation) || 0) + 1);
           }
         }
-      } else if (!valid && game.offers.length > 0 && rng() < 0.08) {
-        game.reputation = Math.max(0, (Number(game.reputation) || 0) - 1);
-      }
-      if (overloaded && rng() < 0.1) {
-        game.reputation = Math.max(0, (Number(game.reputation) || 0) - 1);
+      } else if (overloaded || (!valid && game.offers.length > 0)) {
+        // Une seule pénalité par heure : la surcharge est déjà un état invalide.
+        const penaltyChance = overloaded ? 0.1 : 0.08;
+        if (rng() < penaltyChance) {
+          game.reputation = Math.max(0, (Number(game.reputation) || 0) - 1);
+        }
       }
 
       // Usure progressive sur le mois réel
