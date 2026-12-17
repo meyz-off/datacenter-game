@@ -114,6 +114,7 @@ jobs:
           npm ci
           npm run build
           node -e "const fs=require('fs');fs.rmSync('desktop/public',{recursive:true,force:true});fs.mkdirSync('desktop/public',{recursive:true});fs.cpSync('dist/web','desktop/public',{recursive:true});fs.copyFileSync('app-icon.png','desktop/public/app-icon.png')"
+          printf "%s\n" "window.DCT_CONFIG = { API_BASE: 'https://datacenter-game.falix.org' };" > desktop/public/config.js
       - name: Installer les dépendances Electron
         run: npm --prefix desktop ci
       - name: Construire les paquets
@@ -164,6 +165,7 @@ jobs:
           npm run build
           mkdir -p android/assets android/res/values
           cp -a dist/web/. android/assets/
+          printf "%s\n" "window.DCT_CONFIG = { API_BASE: 'https://datacenter-game.falix.org' };" > android/assets/config.js
           cp -a android-res/. android/res/
           cat > android/res/values/strings.xml <<'EOF'
           <resources>
