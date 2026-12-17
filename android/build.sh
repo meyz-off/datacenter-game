@@ -1,17 +1,38 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
-BT=/root/android-sdk/build-tools/36.0.0
-AJAR=/root/android-sdk/platforms/android-36/android.jar
+SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+if [[ -z "$SDK_ROOT" ]]; then
+  echo "ANDROID_HOME ou ANDROID_SDK_ROOT doit pointer vers le SDK Android." >&2
+  exit 1
+fi
 
-rm -rf build gen classes dexout classes.dex
+BUILD_TOOLS_VERSION="${ANDROID_BUILD_TOOLS_VERSION:-36.0.0}"
+PLATFORM_VERSION="${ANDROID_PLATFORM_VERSION:-36}"
+BT="$SDK_ROOT/build-tools/$BUILD_TOOLS_VERSION"
+AJAR="$SDK_ROOT/platforms/android-$PLATFORM_VERSION/android.jar"
+KEYSTORE="${KEYSTORE_PATH:-release.jks}"
+
+for tool in aapt2 javac zip d8 zipalign apksigner; do
+  [[ -x "$BT/$tool" ]] || { echo "Outil Android introuvable : $BT/$tool" >&2; exit 1; }
+done
+[[ -f "$AJAR" ]] || { echo "Plateforme Android introuvable : $AJAR" >&2; exit 1; }
+[[ -d res && -d assets ]] || { echo "Les dossiers res/ et assets/ doivent être préparés avant le build." >&2; exit 1; }
+[[ -f "$KEYSTORE" ]] || { echo "Keystore de signature absent : $KEYSTORE" >&2; exit 1; }
+: "${VERSION_NAME:?VERSION_NAME manquant}"
+: "${VERSION_CODE:?VERSION_CODE manquant}"
+: "${KEYSTORE_PASSWORD:?KEYSTORE_PASSWORD manquant}"
+: "${KEY_ALIAS:?KEY_ALIAS manquant}"
+: "${KEY_PASSWORD:?KEY_PASSWORD manquant}"
+
+rm -rf build gen classes dexout
 mkdir -p build gen classes dexout
 
-echo "[1/7] Ressources..."
-$BT/aapt2 compile --dir res -o build/compiled.flata
+echo "[1/7] Compilation des ressources..."
+"$BT/aapt2" compile --dir res -o build/compiled.flata
 
-echo "[2/7] Links + assets..."
-$BT/aapt2 link \
+echo "[2/7] Génération de l'APK..."
+"$BT/aapt2" link \
   -o build/unsigned.apk \
   -I "$AJAR" \
   --manifest AndroidManifest.xml \
@@ -20,40 +41,32 @@ $BT/aapt2 link \
   -A assets \
   --min-sdk-version 21 \
   --target-sdk-version 36 \
-  --version-code 11 \
-  --version-name 1.6.0 \
+  --version-code "$VERSION_CODE" \
+  --version-name "$VERSION_NAME" \
   --auto-add-overlay
 
-echo "[3/7] Java..."
+echo "[3/7] Compilation Java..."
 javac -source 8 -target 8 -encoding UTF-8 -bootclasspath "$AJAR" -d classes $(find gen java -name '*.java')
 
-echo "[4/7] DEX..."
-$BT/d8 --lib "$AJAR" --min-api 21 --output dexout $(find classes -name '*.class')
-
-echo "[5/7] Zip + align..."
+echo "[4/7] Conversion DEX..."
+"$BT/d8" --lib "$AJAR" --min-api 21 --output dexout $(find classes -name '*.class')
 cp dexout/classes.dex build/classes.dex
 (cd build && zip -q -u unsigned.apk classes.dex)
-if $BT/zipalign -p -f 4 build/unsigned.apk build/aligned.apk 2>/dev/null; then
-  echo "   zipalign OK"
-else
-  echo "   zipalign indisponible; APK non aligné (installable)."
-  cp build/unsigned.apk build/aligned.apk
-fi
 
-echo "[6/7] Signature release..."
-if [ ! -f release.jks ]; then
-  keytool -genkeypair -v \
-    -keystore release.jks -storepass dctfalix2026 -keypass dctfalix2026 \
-    -alias dctfalix -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=DataCenter Tycoon Falix, OU=Antigem, O=Antigem, L=Paris, C=FR" >/dev/null
-fi
-$BT/apksigner sign \
-  --ks release.jks --ks-pass pass:dctfalix2026 --key-pass pass:dctfalix2026 \
+echo "[5/7] Alignement..."
+"$BT/zipalign" -p -f 4 build/unsigned.apk build/aligned.apk
+
+echo "[6/7] Signature avec le keystore existant..."
+"$BT/apksigner" sign \
+  --ks "$KEYSTORE" \
+  --ks-pass "pass:$KEYSTORE_PASSWORD" \
+  --key-pass "pass:$KEY_PASSWORD" \
+  --ks-key-alias "$KEY_ALIAS" \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
   --out app-release.apk build/aligned.apk
 
-echo "[7/7] Vérification..."
-$BT/apksigner verify --verbose app-release.apk
-$BT/apksigner verify --print-certs app-release.apk
-aapt2 dump badging app-release.apk | head -20
+echo "[7/7] Vérification de la signature..."
+"$BT/apksigner" verify --verbose app-release.apk
+"$BT/apksigner" verify --print-certs app-release.apk
+"$BT/aapt2" dump badging app-release.apk | head -20
 ls -lh app-release.apk
