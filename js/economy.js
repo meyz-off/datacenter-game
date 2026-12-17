@@ -25,7 +25,7 @@
     return (game.items || []).filter(operational).reduce((s, i) => s + (Number(i.storage) || 0), 0);
   }
   function maxSlots(game) {
-    return 24 + (game.items || []).filter((i) => i.kind === 'rack').length * 6;
+    return 24 + countOperational(game, 'rack') * 6;
   }
   function clientRevenue(game) {
     return (game.clients || []).reduce((s, c) => s + (Number(c.price) || 0), 0);
