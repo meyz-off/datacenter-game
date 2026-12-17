@@ -15,7 +15,7 @@ KEYSTORE="${KEYSTORE_PATH:-release.jks}"
 SIGN_APK="${SIGN_APK:-true}"
 
 # javac est fourni par le JDK (setup-java), pas par Android Build Tools.
-for tool in aapt2 zip d8 zipalign apksigner; do
+for tool in aapt2 d8 zipalign apksigner; do
   [[ -x "$BT/$tool" ]] || { echo "Outil Android introuvable : $BT/$tool" >&2; exit 1; }
 done
 command -v javac >/dev/null 2>&1 || { echo "javac introuvable : vérifie l'installation du JDK." >&2; exit 1; }
