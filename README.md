@@ -88,21 +88,44 @@ Un contrôle de non-régression supplémentaire a comparé les 10 fonctions de r
 
 ## Builds et releases
 
-Le workflow `.github/workflows/build-desktop.yml` :
+Deux workflows sont disponibles :
 
-1. lance `npm test`, `npm run check` et `npm run build` ;
-2. lit la version depuis `desktop/package.json` (source unique) ;
-3. construit Windows et Linux avec `npm ci` ;
-4. uploade des artefacts nommés `datacenter-game-<version>-windows` et `-linux`.
+- `.github/workflows/build-desktop.yml` : vérification continue sur `master` (tests, contrôles statiques, bundle Web et builds desktop).
+- `.github/workflows/publish-release.yml` : pipeline de publication multiplateforme déclenché depuis **Actions → Build and publish multiplatform release → Run workflow**.
 
-Il **ne crée plus de release** et n’écrase aucune release existante. La release est publiée manuellement avec les artefacts vérifiés :
+Le pipeline de release :
+1. vérifie que le tag demandé correspond exactement à `desktop/package.json` ;
+2. exécute `npm test`, `npm run check` et `npm run build` ;
+3. génère l'archive Web ;
+4. synchronise le client partagé puis construit Windows (installateur et version portable) et Linux (AppImage et archive tar.gz) ;
+5. prépare et compile l'APK Android ;
+6. publie tous les fichiers dans une seule GitHub Release, uniquement si chaque plateforme a produit ses artefacts.
 
-```bash
-gh release create v1.5.5 --title "DataCenter Game v1.5.5" --notes "..."
-gh release upload v1.5.5 DataCenterGame.apk dist/web/* desktop/dist/*.exe desktop/dist/*.AppImage
-```
+### Fichiers joints à chaque release
 
-Les binaires, APK et archives ZIP ne sont pas versionnés dans le dépôt (`.gitignore`). La version desktop est actuellement **1.6.0** ; l’APK correspondant utilise `versionCode 11` / `versionName 1.6.0`.
+| Plateforme | Fichiers |
+| --- | --- |
+| Android | `DataCenterGame.apk` |
+| Windows | Installateur `.exe` et version portable `.exe` |
+| Linux | `.AppImage` et `.tar.gz` |
+| Web | `DataCenterGame-Web-<version>.zip` |
+
+### Signature Android obligatoire
+
+Pour permettre les mises à jour par-dessus une installation existante, l'APK doit être signé avec **le même keystore que les versions déjà distribuées**. Le workflow refuse de produire une release si les secrets de signature sont absents.
+
+Dans GitHub → Settings → Secrets and variables → Actions, configurer :
+
+- `ANDROID_KEYSTORE_BASE64` : contenu Base64 du fichier keystore existant ;
+- `ANDROID_KEYSTORE_PASSWORD` ;
+- `ANDROID_KEY_ALIAS` ;
+- `ANDROID_KEY_PASSWORD`.
+
+Ne jamais publier le keystore ni ses mots de passe dans le dépôt. Si le keystore historique est perdu, ne pas en générer un nouveau pour une mise à jour : les utilisateurs devront désinstaller l'ancienne application, avec le risque de perdre les données locales.
+
+La version applicative est définie dans `desktop/package.json`. Le tag de release doit être identique, avec ou sans le préfixe `v` (ex. version `1.6.0` → tag `v1.6.0`). Le code de version Android est calculé automatiquement à partir de cette version.
+
+Les binaires et archives générés ne sont pas versionnés dans Git (`.gitignore`). Le workflow ne modifie pas les données de jeu des utilisateurs.
 
 ## Mise à jour automatique
 
