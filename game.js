@@ -128,7 +128,21 @@ function expenses(){return DCG.engine.expenses(game,rates)}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
 const API_BASE=DCG.accounts.API_BASE;
 async function api(url,body){return DCG.accounts.api(url,body)}
-function authUI(mode){authMode=mode;document.querySelectorAll('.auth-tab').forEach(b=>b.classList.toggle('active',b.dataset.auth===mode));$('companyField').classList.toggle('hidden',mode==='login');$('authSubmit').textContent=mode==='login'?'Se connecter':'Créer mon compte';$('password').autocomplete=mode==='login'?'current-password':'new-password';$('authError').textContent=''}
+function authUI(mode){
+  authMode=mode;
+  const login=mode==='login';
+  document.querySelectorAll('.auth-tab').forEach(b=>b.classList.toggle('active',b.dataset.auth===mode));
+  const companyField=$('companyField');
+  if(companyField){
+    companyField.hidden=login;
+    companyField.classList.toggle('hidden',login);
+    companyField.style.setProperty('display',login?'none':'block','important');
+    companyField.setAttribute('aria-hidden',String(login));
+  }
+  $('authSubmit').textContent=login?'Se connecter':'Créer mon compte';
+  $('password').autocomplete=login?'current-password':'new-password';
+  $('authError').textContent='';
+}
 document.querySelectorAll('.auth-tab').forEach(b=>b.onclick=()=>authUI(b.dataset.auth));
 $('authForm').onsubmit=async e=>{e.preventDefault();$('authError').textContent='';try{let body={username:$('username').value.trim(),password:$('password').value,company:$('companyName').value.trim()};let d=await api('/api/'+authMode,body);me=d.user;game=d.game;showGame();}catch(err){$('authError').textContent=err.message}};
 $('logoutBtn').onclick=async()=>{stopRealtimeLoop();try{await api('/api/logout',{});}catch{}localStorage.removeItem('dct_token');me=null;game=null;$('gameApp').classList.add('hidden');$('authScreen').classList.remove('hidden')};
