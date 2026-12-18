@@ -13,8 +13,14 @@ BT="$SDK_ROOT/build-tools/$BUILD_TOOLS_VERSION"
 AJAR="$SDK_ROOT/platforms/android-$PLATFORM_VERSION/android.jar"
 KEYSTORE="${KEYSTORE_PATH:-release.jks}"
 
-for tool in aapt2 javac zip d8 zipalign apksigner; do
+for tool in aapt2 d8 zipalign apksigner; do
   [[ -x "$BT/$tool" ]] || { echo "Outil Android introuvable : $BT/$tool" >&2; exit 1; }
+done
+
+# javac et zip sont fournis par l'environnement système (JDK et utilitaires),
+# pas par le dossier Android build-tools.
+for tool in javac zip; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "Outil système introuvable dans PATH : $tool" >&2; exit 1; }
 done
 [[ -f "$AJAR" ]] || { echo "Plateforme Android introuvable : $AJAR" >&2; exit 1; }
 [[ -d res && -d assets ]] || { echo "Les dossiers res/ et assets/ doivent être préparés avant le build." >&2; exit 1; }
