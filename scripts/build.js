@@ -25,6 +25,8 @@ copy('index.html', path.join(out, 'index.html'));
 copy('style.css', path.join(out, 'style.css'));
 copy('manifest.json', path.join(out, 'manifest.json'));
 if (fs.existsSync(path.join(ROOT, 'update.json'))) copy('update.json', path.join(out, 'update.json'));
+// game.js est à la racine et est référencé directement par index.html.
+copy('game.js', path.join(out, 'game.js'));
 for (const file of fs.readdirSync(path.join(ROOT, 'js'))) {
   if (file.endsWith('.js')) copy(path.join('js', file), path.join(out, 'js', file));
 }
@@ -34,6 +36,11 @@ fs.writeFileSync(path.join(out, 'build.json'), JSON.stringify({
   app: 'DataCenter Game', version, generatedAt: new Date().toISOString(),
   source: 'desktop/package.json', scripts
 }, null, 2));
+
+// Évite de produire un bundle incomplet si un script HTML n'a pas été copié.
+for (const src of scripts) {
+  if (!fs.existsSync(path.join(out, src))) throw new Error(`Script absent du bundle : ${src}`);
+}
 
 console.log(`Bundle web v${version} prêt : ${out}`);
 console.log(`${scripts.length} scripts vérifiés, ${fs.readdirSync(path.join(out, 'js')).length} modules copiés.`);
