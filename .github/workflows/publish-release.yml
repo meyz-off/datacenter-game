@@ -6,7 +6,7 @@ on:
       tag_name:
         description: "Tag correspondant à desktop/package.json (ex. v1.6.0)"
         required: true
-        default: "v1.6.6"
+        default: "v1.6.7"
         type: string
       prerelease:
         description: "Publier comme préversion"
@@ -114,7 +114,7 @@ jobs:
           npm ci
           npm run build
           node -e "const fs=require('fs');fs.rmSync('desktop/public',{recursive:true,force:true});fs.mkdirSync('desktop/public',{recursive:true});fs.cpSync('dist/web','desktop/public',{recursive:true});fs.copyFileSync('app-icon.png','desktop/public/app-icon.png')"
-          printf "%s\n" "window.DCT_CONFIG = { API_BASE: 'https://datacenter-game.falix.org' };" > desktop/public/config.js
+          printf "%s\\n" "window.DCT_CONFIG = { API_BASE: 'https://datacenter-game.falix.org' };" > desktop/public/config.js
       - name: Installer les dépendances Electron
         run: npm --prefix desktop ci
       - name: Construire les paquets
@@ -160,7 +160,7 @@ jobs:
       - name: Accepter toutes les licences Android
         shell: bash
         run: |
-          printf 'y\n%.0s' {1..100} | sdkmanager --licenses
+          printf 'y\\n%.0s' {1..100} | sdkmanager --licenses
       - name: Installer les outils Android
         run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - name: Préparer les ressources et le client
@@ -171,7 +171,7 @@ jobs:
           npm run build
           mkdir -p android/assets android/res/values
           cp -a dist/web/. android/assets/
-          printf "%s\n" "window.DCT_CONFIG = { API_BASE: 'https://datacenter-game.falix.org' };" > android/assets/config.js
+          printf "%s\\n" "window.DCT_CONFIG = { API_BASE: 'https://datacenter-game.falix.org' };" > android/assets/config.js
           cp -a android-res/. android/res/
           cat > android/res/values/strings.xml <<'EOF'
           <resources>
@@ -244,7 +244,7 @@ jobs:
       - name: Vérifier les fichiers de livraison
         run: |
           echo "Fichiers inclus dans la release :"
-          find release-assets -maxdepth 1 -type f -printf '%f (%s octets)\n' | sort
+          find release-assets -maxdepth 1 -type f -printf '%f (%s octets)\\n' | sort
           test -n "$(find release-assets -maxdepth 1 -type f -print -quit)"
       - name: Créer la Release
         uses: softprops/action-gh-release@v2
