@@ -1,3 +1,4 @@
+
 // Économie et finances : consommations, capacités, factures et revenus.
 (function (root) {
   'use strict';
@@ -9,27 +10,35 @@
   function usedPower(game) {
     return (game.items || []).filter(operational).reduce((s, i) => s + (Number(i.power) || 0), 0);
   }
+
   function waterUse(game) {
     const raw = (game.items || []).filter(operational).reduce((s, i) => s + (Number(i.water) || 0), 0);
     const green = (game.upgrades || []).includes('green');
     return Math.round(raw * (green ? 0.75 : 1));
   }
+
   function countOperational(game, kind) {
     return (game.items || []).filter((i) => i.kind === kind && operational(i)).length;
   }
+
   function powerCap(game) {
     const bonus = (game.items || []).filter(operational).reduce((s, i) => s + (Number(i.powerBonus) || 0), 0);
     return 12 + bonus + countOperational(game, 'generator') * 7;
   }
+
   function storageCapacity(game) {
     return (game.items || []).filter(operational).reduce((s, i) => s + (Number(i.storage) || 0), 0);
   }
+
+  // Seuls les racks opérationnels augmentent la capacité.
   function maxSlots(game) {
-    return 24 + (game.items || []).filter((i) => i.kind === 'rack').length * 6;
+    return 24 + countOperational(game, 'rack') * 6;
   }
+
   function clientRevenue(game) {
     return (game.clients || []).reduce((s, c) => s + (Number(c.price) || 0), 0);
   }
+
   function expenses(game, rates) {
     const r = { ...DEFAULT_RATES, ...(rates || {}) };
     const electricity = usedPower(game) * r.electricity * ((game.upgrades || []).includes('power') ? 0.85 : 1);
@@ -39,7 +48,15 @@
   }
 
   DCG.economy = {
-    DEFAULT_RATES, usedPower, waterUse, countOperational, powerCap,
-    storageCapacity, maxSlots, clientRevenue, expenses
+    DEFAULT_RATES,
+    usedPower,
+    waterUse,
+    countOperational,
+    powerCap,
+    storageCapacity,
+    maxSlots,
+    clientRevenue,
+    expenses
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
+
