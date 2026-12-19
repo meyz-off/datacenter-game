@@ -81,3 +81,15 @@ test('js/update.js gère une promesse asynchrone pour dcgUpdater.version() (Elec
   await new Promise((r) => setTimeout(r, 20));
   assert.ok(bannerClasses.has('hidden'), 'la bannière reste masquée via Promise.resolve(version())');
 });
+
+test('les manifestes suivent la version desktop et les assets de la release', () => {
+  const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8')).version;
+  for (const file of ['update.json', path.join('desktop', 'public', 'update.json')]) {
+    const data = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+    assert.equal(data.latestVersion, version, file);
+    assert.equal(data.releaseUrl, `https://github.com/meyz-off/datacenter-game/releases/tag/v${version}`, file);
+    for (const platform of ['android', 'windows', 'linux', 'web']) {
+      assert.ok(data.assets[platform].includes(`/v${version}/`), `${file} · ${platform}`);
+    }
+  }
+});

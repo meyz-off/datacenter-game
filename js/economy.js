@@ -59,4 +59,3 @@
     expenses
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
-

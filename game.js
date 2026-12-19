@@ -4,6 +4,7 @@ const catalog = DCG.catalog;
 const wikiEntries = DCG.wikiEntries;
 const services = DCG.services;
 const upgrades = DCG.upgrades;
+const esc = DCG.engine.esc;
 let me=null,game=null,authMode='register',selected='server',selectedUid=null,toastTimer,cablePick=null;
 let rates={...DCG.engine.DEFAULT_RATES};
 
@@ -156,7 +157,7 @@ function applySeasonalTheme(){
 function showGame(){$('authScreen').classList.add('hidden');$('gameApp').classList.remove('hidden');$('companyLabel').textContent=game.company;$('userLabel').textContent='@'+me.username;setSaveStatus('ok','Session chargée');normalizeGame();runRealtimeTick({isCatchup:true});startRealtimeLoop();applySeasonalTheme();ensureAdvent();render()}
 function count(k){return game.items.filter(i=>i.kind===k&&isOperational(i)).length}
 function portFree(item){return portUsed(item.id)<portLimit(item)}
-function addItem(type,slot){let c=catalog.find(x=>x.id===type);if(game.money<c.cost)return toast('Trésorerie insuffisante.');if(game.items.length>=maxSlots())return toast('Salle pleine. Installe une armoire rack pour ajouter 6 emplacements.');if(game.items.some(i=>i.slot===slot))return;game.money-=c.cost;game.items.push({id:uid(),durability:100,kind:c.kind||c.id,catalogId:c.id,name:c.name,icon:c.icon,cost:c.cost,power:c.power,water:c.water,capacity:c.capacity||0,cool:c.cool||0,storage:c.storage||0,powerBonus:c.powerBonus||0,ports:c.ports||0,slot,code:(c.code||({server:'SRV',switch:'SWT',router:'RTR',cooling:'CLM',ups:'UPS',rack:'RCK',firewall:'FWL',generator:'GEN',nas:'NAS',pdu:'PDU',chiller:'CHL',blade:'BLD',switch48:'SW48',routerpro:'RTRP',san:'SAN',loadbalancer:'LB',monitor:'MON',tape:'LTO'}[c.id]||'EQP'))+'-'+String(slot+1).padStart(3,'0')});selectedUid=null;render();toast(c.name+' installé.')}
+function addItem(type,slot){let c=catalog.find(x=>x.id===type);if(game.money<c.cost)return toast('Trésorerie insuffisante.');if(game.items.length>=maxSlots())return toast('Salle pleine. Installe une armoire rack pour ajouter 6 emplacements.');if(game.items.some(i=>i.slot===slot))return;game.money-=c.cost;game.items.push({id:uid(),durability:100,kind:c.kind||c.id,catalogId:c.id,name:c.name,icon:c.icon,cost:c.cost,power:c.power,water:c.water,capacity:c.capacity||0,cool:c.cool||0,storage:c.storage||0,powerBonus:c.powerBonus||0,ports:c.ports||0,slot,code:(c.code||({server:'SRV',switch:'SWT',router:'RTR',cooling:'CLM',ups:'UPS',rack:'RCK',firewall:'FWL',generator:'GEN',nas:'NAS',pdu:'PDU',chiller:'CHL',blade:'BLD',switch48:'SW48',routerpro:'RTRP',san:'SAN',loadbalancer:'LB',monitor:'MON',tape:'LTO'}[c.id]||'EQP'))+'-'+String(slot+1).padStart(3,'0')});selectedUid=null;persist();render();toast(c.name+' installé.')}
 function removeItem(id){let it=game.items.find(x=>x.id===id);if(!it)return;game.money+=Math.round(it.cost*.4);game.items=game.items.filter(x=>x.id!==id);game.cables=game.cables.filter(c=>c.a!==id&&c.b!==id);selectedUid=null;persist();render();toast('Équipement revendu : 40 % récupérés.')}
 $('wikiSearch').addEventListener('input',e=>renderWiki(e.target.value));
 $('catalog').addEventListener('click',e=>{let b=e.target.closest('[data-item]');if(!b)return;selected=b.dataset.item;selectedUid=null;renderCatalog();renderSelection()});
@@ -257,14 +258,27 @@ async function ranking(){
   try{
     let [d, stats] = await Promise.all([api('/api/leaderboard'), api('/api/stats').catch(()=>null)]);
     if(stats && $('serverStats')){
-      $('serverStats').innerHTML = `<div class="detail-row"><span>Joueurs sur le serveur</span><b>${stats.players ?? '?'}</b></div><div class="detail-row"><span>Meilleur score</span><b>${fmt(stats.topScore||0)} €</b></div><div class="detail-row"><span>Version serveur</span><b>${stats.version||'4.0.0'}</b></div>`;
+      $('serverStats').innerHTML = `<div class="detail-row"><span>Joueurs sur le serveur</span><b>${esc(stats.players ?? '?')}</b></div><div class="detail-row"><span>Meilleur score</span><b>${fmt(stats.topScore||0)} €</b></div><div class="detail-row"><span>Version serveur</span><b>${esc(stats.version||'4.0.0')}</b></div>`;
     }
-    $('leaderboard').innerHTML='<div class="rank-row head"><b>Rang</b><b>Entreprise</b><b>Rép / Mois</b><b>Valeur estimée</b></div>'+d.ranking.map((r,n)=>`<div class="rank-row ${r.username===me.username?'is-me':''}"><b class="rank-num">#${n+1}</b><div><b>${r.company||'Entreprise'}</b><small>@${r.username}${r.username===me.username?' · toi':''}</small></div><b>${r.reputation}/100 <small style="display:inline;color:var(--muted)">· M${r.month||0}</small></b><b>${fmt(r.score)} €</b></div>`).join('');
+    $('leaderboard').innerHTML='<div class="rank-row head"><b>Rang</b><b>Entreprise</b><b>Rép / Mois</b><b>Valeur estimée</b></div>'+d.ranking.map((r,n)=>`<div class="rank-row ${r.username===me.username?'is-me':''}"><b class="rank-num">#${n+1}</b><div><b>${esc(r.company||'Entreprise')}</b><small>@${esc(r.username)}${r.username===me.username?' · toi':''}</small></div><b>${esc(r.reputation ?? 0)}/100 <small style="display:inline;color:var(--muted)">· M${esc(r.month||0)}</small></b><b>${fmt(r.score)} €</b></div>`).join('');
     if(!d.ranking.length)$('leaderboard').innerHTML='<p class="muted">Pas encore d’entreprise classée. Lance ta première partie !</p>';
   }catch(e){toast(e.message)}
 }
 $('refreshRanking').onclick=ranking;
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');if(b.dataset.tab==='ranking')ranking();else if(b.dataset.tab==='wiki')renderWiki($('wikiSearch').value);else if(b.dataset.tab==='xmas')renderAdvent();else if(b.dataset.tab==='tutorial')renderTutorial();else render()});
+
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-action]');
+  if(!button)return;
+  const id=button.dataset.id;
+  switch(button.dataset.action){
+    case 'remove-item': removeItem(id); break;
+    case 'remove-cable': removeCable(id); break;
+    case 'enable-offer': enableOffer(id); break;
+    case 'buy-upgrade': buyUpgrade(id); break;
+    case 'hire-technician': hireTechnician(); break;
+  }
+});
 
 ui = DCG.createUI({
   data: { catalog, wikiEntries, services, upgrades },

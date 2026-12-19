@@ -1,12 +1,11 @@
-
 {
-  "currentVersion": "1.6.1",
-  "latestVersion": "1.6.2",
-  "releaseUrl": "https://github.com/meyz-off/datacenter-game/releases/tag/v1.6.2",
+  "currentVersion": "1.6.6",
+  "latestVersion": "1.6.7",
+  "releaseUrl": "https://github.com/meyz-off/datacenter-game/releases/tag/v1.6.7",
   "assets": {
-    "windows": "https://github.com/meyz-off/datacenter-game/releases/download/v1.6.2/DataCenter.Game.Setup.1.6.2.exe",
-    "linux": "https://github.com/meyz-off/datacenter-game/releases/download/v1.6.2/DataCenter.Game-1.6.2.AppImage",
-    "web": "https://github.com/meyz-off/datacenter-game/releases/download/v1.6.2/DataCenterGame-Web-1.6.2.zip"
+    "android": "https://github.com/meyz-off/datacenter-game/releases/download/v1.6.7/DataCenterGame.apk",
+    "windows": "https://github.com/meyz-off/datacenter-game/releases/download/v1.6.7/DataCenter.Game.Setup.1.6.7.exe",
+    "linux": "https://github.com/meyz-off/datacenter-game/releases/download/v1.6.7/DataCenter.Game-1.6.7.AppImage",
+    "web": "https://github.com/meyz-off/datacenter-game/releases/download/v1.6.7/DataCenterGame-Web-1.6.7.zip"
   }
 }
-

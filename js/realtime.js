@@ -99,6 +99,7 @@
     rt.monthEventKey = typeof rt.monthEventKey === 'string' && rt.monthEventKey ? rt.monthEventKey : null;
     rt.activeMs = Math.max(0, numOr(rt.activeMs, 0));
     rt.offlineMs = Math.max(0, Math.min(MAX_OFFLINE_MS, numOr(rt.offlineMs, 0)));
+    rt.offlineEpisodeMs = Math.max(0, Math.min(MAX_OFFLINE_MS, numOr(rt.offlineEpisodeMs, 0)));
     rt.monthRevenue = numOr(rt.monthRevenue, 0);
     rt.monthElectricity = numOr(rt.monthElectricity, 0);
     rt.monthWater = numOr(rt.monthWater, 0);
@@ -193,12 +194,15 @@
     }
 
     if (visible) {
+      rt.offlineEpisodeMs = 0;
       rt.activeMs += delta;
       rt.lastVisibleAt = now;
     } else {
-      const room = Math.max(0, MAX_OFFLINE_MS - rt.offlineMs);
+      const room = Math.max(0, MAX_OFFLINE_MS - rt.offlineEpisodeMs);
+      const accepted = Math.min(delta, room);
       if (delta > room) summary.cappedOffline = true;
-      rt.offlineMs += Math.min(delta, room);
+      rt.offlineEpisodeMs += accepted;
+      rt.offlineMs += accepted;
     }
 
     let totalBucket = rt.activeMs + rt.offlineMs;
@@ -369,4 +373,3 @@
     msUntilNextHour
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
-
