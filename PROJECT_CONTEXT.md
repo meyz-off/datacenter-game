@@ -1,5 +1,13 @@
 # Contexte projet — DataCenter Game
 
+> **👉 À FAIRE PAR LA PROCHAINE IA — MODE WORK/HOMEWORK**
+> Utilise le connecteur **Falixnodes** (`falixnodes_f91c`) pour :
+> 1. Lister les serveurs et identifier la version web de production.
+> 2. Mettre à jour la version web en **v1.6.8**.
+> 3. Corriger les failles de sécurité liées à la **console du navigateur**, **uniquement pour la version web**.
+>
+> Ces outils ne sont pas disponibles en mode Code.
+
 ## État actuel
 
 - Dépôt : `meyz-off/datacenter-game`
