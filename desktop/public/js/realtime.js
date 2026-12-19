@@ -1,3 +1,4 @@
+
 // Temps réel IRL : mois calendaire réel, facturation horaire, paye à 50 % hors-ligne (plafonné à 24 h).
 (function (root) {
   'use strict';
@@ -98,6 +99,7 @@
     rt.monthEventKey = typeof rt.monthEventKey === 'string' && rt.monthEventKey ? rt.monthEventKey : null;
     rt.activeMs = Math.max(0, numOr(rt.activeMs, 0));
     rt.offlineMs = Math.max(0, Math.min(MAX_OFFLINE_MS, numOr(rt.offlineMs, 0)));
+    rt.offlineEpisodeMs = Math.max(0, Math.min(MAX_OFFLINE_MS, numOr(rt.offlineEpisodeMs, 0)));
     rt.monthRevenue = numOr(rt.monthRevenue, 0);
     rt.monthElectricity = numOr(rt.monthElectricity, 0);
     rt.monthWater = numOr(rt.monthWater, 0);
@@ -192,12 +194,15 @@
     }
 
     if (visible) {
+      rt.offlineEpisodeMs = 0;
       rt.activeMs += delta;
       rt.lastVisibleAt = now;
     } else {
-      const room = Math.max(0, MAX_OFFLINE_MS - rt.offlineMs);
+      const room = Math.max(0, MAX_OFFLINE_MS - rt.offlineEpisodeMs);
+      const accepted = Math.min(delta, room);
       if (delta > room) summary.cappedOffline = true;
-      rt.offlineMs += Math.min(delta, room);
+      rt.offlineEpisodeMs += accepted;
+      rt.offlineMs += accepted;
     }
 
     let totalBucket = rt.activeMs + rt.offlineMs;
@@ -248,14 +253,18 @@
       const valid = hasOnlineServer && !overloaded;
       const cap = DCG.network.onlineCapacity(game);
       const freeSlots = Math.max(0, cap - game.clients.length);
+
       if (valid && freeSlots > 0 && game.offers.length > 0 && services.length > 0) {
         const prospects = Math.max(1, Math.floor((Number(game.reputation) || 0) / 22) + (game.upgrades.includes('marketing') ? 1 : 0));
         const signChance = game.clients.length === 0 ? 0.5 : Math.min(0.65, prospects * 0.12);
+
         if (rng() < signChance) {
           const available = services.filter((s) => game.offers.includes(s.id));
+
           if (available.length > 0) {
             const offer = available[Math.floor(rng() * available.length)];
             const name = CLIENT_NAMES[Math.floor(rng() * CLIENT_NAMES.length)] + ' ' + (game.clients.length + 1);
+
             game.clients.push({
               id: DCG.utils.uid(),
               name,
@@ -264,30 +273,46 @@
               since: Number(game.month) || 0,
               sinceKey: hourMonthKey
             });
+
             summary.signedClients++;
             game.reputation = Math.min(100, (Number(game.reputation) || 0) + 1);
           }
         }
-      } else if (!valid && game.offers.length > 0 && rng() < 0.08) {
-        game.reputation = Math.max(0, (Number(game.reputation) || 0) - 1);
       }
-      if (overloaded && rng() < 0.1) {
-        game.reputation = Math.max(0, (Number(game.reputation) || 0) - 1);
+
+      // Une seule pénalité de réputation maximum par heure.
+      // La surcharge électrique est prioritaire sur les autres problèmes.
+      const reputationPenaltyChance = overloaded
+        ? 0.1
+        : (!valid && game.offers.length > 0 ? 0.08 : 0);
+
+      if (reputationPenaltyChance > 0 && rng() < reputationPenaltyChance) {
+        game.reputation = Math.max(
+          0,
+          (Number(game.reputation) || 0) - 1
+        );
       }
 
       // Usure progressive sur le mois réel
       rt.pendingWearFrac += (3.5 + (overloaded ? 2.5 : 0)) / hr.hoursInMonth;
+
       if (rt.pendingWearFrac >= 1) {
         const wear = Math.floor(rt.pendingWearFrac);
         rt.pendingWearFrac -= wear;
         const failed = [];
+
         for (const item of game.items) {
           const cur = DCG.state.durability(item);
+
           if (cur > 0) {
             item.durability = Math.max(0, cur - wear);
-            if (item.durability === 0) failed.push(item.code || DCG.equipCode(item));
+
+            if (item.durability === 0) {
+              failed.push(item.code || DCG.equipCode(item));
+            }
           }
         }
+
         if (failed.length) {
           monthEvents.push(`${failed.length} panne(s) : ${failed.slice(0, 2).join(', ')}${failed.length > 2 ? '…' : ''}`);
         }
@@ -326,7 +351,9 @@
 
   function msUntilNextHour(game) {
     const rt = game && game.realtime;
+
     if (!rt) return HOUR_MS;
+
     const elapsed = (Number(rt.activeMs) || 0) + (Number(rt.offlineMs) || 0);
     return Math.max(0, HOUR_MS - (elapsed % HOUR_MS));
   }

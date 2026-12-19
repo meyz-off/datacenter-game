@@ -83,6 +83,26 @@ test('plafond hors-ligne à 24 h maximum même après 72 h d’absence', () => {
   assert.equal(game.realtime.offlineMs, 0);
 });
 
+test('plafond hors-ligne : 24 h max sur plusieurs ticks en arrière-plan', () => {
+  const t0 = Date.UTC(2026, 11, 10, 10, 0, 0);
+  const game = makeConnectedGame();
+  const noEvent = () => ({ money: 0, reputation: 0, text: 'Stable' });
+
+  DCG.realtime.advanceRealtime(game, { now: t0, visible: true, random: () => 0.99, eventFn: noEvent });
+  let settledHours = 0;
+  let cappedOffline = false;
+  for (let h = 1; h <= 48; h++) {
+    const res = DCG.realtime.advanceRealtime(game, { now: t0 + h * HOUR, visible: false, random: () => 0.99, eventFn: noEvent });
+    settledHours += res.settledHours;
+    cappedOffline = cappedOffline || res.cappedOffline;
+  }
+
+  assert.equal(settledHours, 24);
+  assert.equal(cappedOffline, true);
+  assert.equal(game.realtime.offlineMs, 0);
+  assert.equal(game.realtime.offlineEpisodeMs, DCG.realtime.MAX_OFFLINE_MS);
+});
+
 test('anti-farming : recul d’horloge ignoré et un seul événement par mois IRL', () => {
   const t0 = Date.UTC(2026, 11, 16, 10, 0, 0);
   const game = makeConnectedGame();

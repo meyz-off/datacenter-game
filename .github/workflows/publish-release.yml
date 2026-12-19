@@ -6,7 +6,7 @@ on:
       tag_name:
         description: "Tag correspondant à desktop/package.json (ex. v1.6.0)"
         required: true
-        default: "v1.6.7"
+        default: "v1.6.8"
         type: string
       prerelease:
         description: "Publier comme préversion"

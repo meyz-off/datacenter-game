@@ -15,6 +15,7 @@ import android.os.Environment;
 import android.provider.Settings;
 import android.util.Log;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -49,9 +50,9 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
-        s.setAllowContentAccess(true);
-        s.setAllowFileAccessFromFileURLs(true);
-        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setAllowContentAccess(false);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
@@ -59,7 +60,26 @@ public class MainActivity extends Activity {
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setDatabaseEnabled(true);
 
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url != null && url.startsWith("file:///android_asset/")) {
+                    return false;
+                }
+                if (isAllowedExternal(url)) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    } catch (Exception ignored) {
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return shouldOverrideUrlLoading(view, request.getUrl().toString());
+            }
+        });
         web.setWebChromeClient(new WebChromeClient());
         web.setBackgroundColor(0x101827);
         web.addJavascriptInterface(new UpdateBridge(this), "dcgUpdater");
@@ -159,6 +179,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean isAllowedExternal(String raw) {
+        try {
+            Uri uri = Uri.parse(raw);
+            if (!"https".equals(uri.getScheme())) return false;
+            String host = uri.getHost();
+            String path = uri.getPath();
+            if ("datacenter-game.falix.org".equals(host)) return true;
+            return "github.com".equals(host)
+                && path != null
+                && (path.equals("/meyz-off/datacenter-game") || path.startsWith("/meyz-off/datacenter-game/"));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private boolean isValidAssetUrl(String raw) {
         try {
             Uri u = Uri.parse(raw);
@@ -206,9 +241,12 @@ public class MainActivity extends Activity {
 
     private void installApk(Uri uri) {
         try {
+            if ("file".equals(uri.getScheme())) {
+                toast("APK téléchargé. Ouvrez-le depuis Téléchargements pour l’installer.");
+                return;
+            }
             Intent intent = new Intent(Intent.ACTION_VIEW);
-            // L’APK est un binaire ; ne pas déclarer un type « package-archive ».
-            intent.setDataAndType(uri, "application/octet-stream");
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (Exception e) {

@@ -25,6 +25,18 @@ const positions = modules.map((m) => html.indexOf(`js/${m}.js`));
 check(positions.every((p, i) => p > 0 && (i === 0 || p > positions[i - 1])), 'ordre de chargement des modules correct');
 check(html.indexOf('js/ui.js') < html.indexOf('game.js') && html.indexOf('game.js') > 0, 'game.js chargé après les modules');
 
+const sharedFiles = [
+  'game.js', 'index.html', 'style.css', 'manifest.json', 'update.json',
+  ...modules.map((m) => `js/${m}.js`),
+  'js/update-core.js', 'js/update.js'
+];
+const desktopDrift = sharedFiles.filter((file) => {
+  const desktopFile = path.join(ROOT, 'desktop', 'public', file);
+  return !fs.existsSync(desktopFile) || read(file) !== fs.readFileSync(desktopFile, 'utf8');
+});
+check(desktopDrift.length === 0, 'client desktop synchronisé avec la source racine');
+if (desktopDrift.length) console.log(`   Divergences : ${desktopDrift.join(', ')}`);
+
 const sandbox = { console };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);

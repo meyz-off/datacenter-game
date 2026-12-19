@@ -32,6 +32,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Synchroniser le client partagé
+        shell: bash
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          npm ci
+          npm run build
+          node -e "const fs=require('fs');fs.rmSync('desktop/public',{recursive:true,force:true});fs.mkdirSync('desktop/public',{recursive:true});fs.cpSync('dist/web','desktop/public',{recursive:true});fs.copyFileSync('app-icon.png','desktop/public/app-icon.png')"
+          printf "%s\n" "window.DCT_CONFIG = { API_BASE: 'https://datacenter-game.falix.org' };" > desktop/public/config.js
       - run: npm ci
       - name: Lire la version depuis desktop/package.json
         id: version
@@ -56,6 +64,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Synchroniser le client partagé
+        shell: bash
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          npm ci
+          npm run build
+          node -e "const fs=require('fs');fs.rmSync('desktop/public',{recursive:true,force:true});fs.mkdirSync('desktop/public',{recursive:true});fs.cpSync('dist/web','desktop/public',{recursive:true});fs.copyFileSync('app-icon.png','desktop/public/app-icon.png')"
+          printf "%s\n" "window.DCT_CONFIG = { API_BASE: 'https://datacenter-game.falix.org' };" > desktop/public/config.js
       - run: npm ci
       - name: Lire la version depuis desktop/package.json
         id: version

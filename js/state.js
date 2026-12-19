@@ -11,7 +11,7 @@
     advent: { year: new Date().getFullYear(), claimed: {} },
     realtime: {
       lastTickAt: null, lastVisibleAt: null, currentMonthKey: null, monthEventKey: null,
-      activeMs: 0, offlineMs: 0, monthRevenue: 0, monthElectricity: 0,
+      activeMs: 0, offlineMs: 0, offlineEpisodeMs: 0, monthRevenue: 0, monthElectricity: 0,
       monthWater: 0, monthMaintenance: 0, monthNet: 0, monthHours: 0, pendingWearFrac: 0
     }
   };
