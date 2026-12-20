@@ -1,0 +1,56 @@
+{
+  "name": "datacenter-game-desktop",
+  "version": "1.7.0",
+  "private": true,
+  "description": "DataCenter Game — application desktop (Electron)",
+  "author": {
+    "name": "NovaHost",
+    "email": "kokodubois716@gmail.com"
+  },
+  "license": "UNLICENSED",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.meyzoff.datacentergame",
+    "productName": "DataCenter Game",
+    "copyright": "© 2026 NovaHost",
+    "asar": true,
+    "npmRebuild": false,
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "offline.html", "package.json"],
+    "artifactName": "DataCenterGame-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DataCenter Game"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Game",
+      "synopsis": "Simulateur de datacenter et d'hébergement",
+      "maintainer": "NovaHost <kokodubois716@gmail.com>"
+    },
+    "mac": {
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] },
+        { "target": "zip", "arch": ["arm64", "x64"] }
+      ],
+      "category": "public.app-category.games",
+      "identity": null,
+      "hardenedRuntime": false
+    }
+  }
+}

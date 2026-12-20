@@ -1,0 +1,6 @@
+node_modules/
+android/
+ios/
+desktop/release/
+desktop/node_modules/
+out/

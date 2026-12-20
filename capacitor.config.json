@@ -1,0 +1,9 @@
+{
+  "appId": "com.meyzoff.datacentergame",
+  "appName": "DataCenter Game",
+  "webDir": "www",
+  "server": {
+    "url": "https://datacenter-game.falix.org/",
+    "androidScheme": "https"
+  }
+}
