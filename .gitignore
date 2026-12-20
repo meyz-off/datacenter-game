@@ -22,3 +22,5 @@ android/.idea/
 desktop/node_modules/
 desktop/release/
 desktop/dist/
+desktop/web/
+desktop/build/icon.png

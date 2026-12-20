@@ -12,7 +12,7 @@ Les builds sont produits automatiquement par GitHub Actions (onglet **Actions** 
 | **Android (APK release)** | `DataCenterSimulator3D-*-release.apk` | APK release signé, installable directement. |
 | **Android (AAB)** | `DataCenterSimulator3D-*-release.aab` | Pour Google Play Console (signature Play App Signing). |
 | **Web / PWA** | `datacenter-simulator-3d-web-*.zip` | Décompressez et servez le dossier avec `node server/index.js`, ou hébergez `dist/` sur n’importe quel hébergement statique HTTPS. |
-| **Windows / Linux / macOS** | `DataCenterSimulator3D-*-win.exe`, `*.AppImage`, `*.deb`, `*.dmg` | Installeurs desktop autonomes (Electron), voir plus bas. |
+| **Windows / Linux / macOS** | `DataCenterSimulator3D-*-win-x64.exe`, `*-linux-x64.AppImage`, `*-linux-amd64.deb`, `*-mac-arm64.dmg`, `*-mac-arm64.zip` | Installateurs desktop autonomes (Electron), voir plus bas. |
 
 > Les tags `v*` créent en plus une **GitHub Release** avec tous les fichiers installables attachés.
 
@@ -49,6 +49,8 @@ Variables du serveur : `PORT` (défaut `8787`), `HOST` (défaut `0.0.0.0`), `DAT
 | `npm test` | Tests unitaires du moteur de simulation (29 tests). |
 | `npm run check` | Vérification statique (syntaxe, imports/exports, cohérence HTML/CSS). |
 | `npm run cap:sync` | Build + synchronisation des assets web vers le projet Android Capacitor. |
+| `npm run desktop:start` | Ouvre le jeu dans l'application desktop Electron (après `npm ci --prefix desktop`). |
+| `npm run desktop:dist` | Construit l'installateur desktop pour le système courant (dossier `desktop/release/`). |
 
 ## Jouer
 
@@ -105,6 +107,25 @@ Prérequis : **JDK 21** et **Android SDK (plateforme 37, outils de build)**.
 **Signature** : `android/app/build.gradle` utilise par défaut la clé de développement du dépôt `android/keystore/datacenter-dev.keystore` (mot de passe `datacentersim3d`, alias `datacenter`) pour que chaque APK release soit installable directement. Pour une publication Play Store, définissez les variables d’environnement (ou secrets GitHub) `ANDROID_KEYSTORE_PATH` (fichier décodé depuis `ANDROID_KEYSTORE_BASE64`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` : elles ont priorité.
 
 > Dans l’application Android, le backend distant est en général absent : le jeu utilise le stockage local de l’app (les sauvegardes persistent entre les lancements). L’interface reste entièrement fonctionnelle sans réseau.
+
+## Desktop (Windows, Linux, macOS)
+
+L'application desktop est une coquille **Electron** (`desktop/main.cjs`) qui embarque le build web (`dist/`, copié dans `desktop/web/` par `npm run desktop:prepare`) et le sert depuis un petit serveur HTTP local (aucun accès réseau externe requis). Le jeu fonctionne donc hors-ligne avec le stockage local de l'app.
+
+```bash
+npm ci
+npm ci --prefix desktop
+npm run desktop:start          # lance l'application Electron
+npm run desktop:dist           # produit l'installateur pour le système courant dans desktop/release/
+```
+
+| Système | Cible | Fichier produit |
+| --- | --- | --- |
+| Windows | NSIS (x64) | `DataCenterSimulator3D-0.1.0-win-x64.exe` |
+| Linux | AppImage / deb (x64) | `DataCenterSimulator3D-0.1.0-linux-x64.AppImage`, `...-linux-amd64.deb` |
+| macOS | DMG / zip (arm64) | `DataCenterSimulator3D-0.1.0-mac-arm64.dmg`, `...-mac-arm64.zip` |
+
+> Les installateurs desktop ne sont pas signés (pas de certificat de code Windows/Apple) : Windows SmartScreen peut demander « Informations complémentaires → Exécuter quand même », et macOS un clic droit → « Ouvrir » au premier lancement.
 
 ## Intégration continue (GitHub Actions)
 

@@ -12,7 +12,10 @@
     "test": "node --test tests/*.test.js",
     "check": "node scripts/check.js",
     "cap:sync": "npm run build && npx cap sync",
-    "cap:open": "npx cap open android"
+    "cap:open": "npx cap open android",
+    "desktop:prepare": "node scripts/prepare-desktop.mjs",
+    "desktop:dist": "npm run build && node scripts/prepare-desktop.mjs && npm --prefix desktop run dist",
+    "desktop:start": "node scripts/prepare-desktop.mjs && npm --prefix desktop start"
   },
   "dependencies": {
     "three": "^0.187.0"
