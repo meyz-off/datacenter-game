@@ -1,0 +1,29 @@
+{
+  "name": "datacenter-simulator-3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DataCenter Simulator 3D — simulation et gestion immersive d’un datacenter",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check.js",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:open": "npx cap open android"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "vite": "^8.4.4"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

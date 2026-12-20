@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#050912" />
+    <meta name="description" content="DataCenter Simulator 3D — construisez, câblez et gérez votre datacenter en 3D." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="DataCenter 3D" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <title>DataCenter Simulator 3D</title>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">▣</span>
+          <div class="brand-text">
+            <b id="tb-company">NovaHost Datacenter</b>
+            <small>DataCenter Simulator 3D</small>
+          </div>
+        </div>
+        <div class="tb-stats" aria-label="Indicateurs">
+          <div class="tb-stat tb-money" title="Trésorerie"><span aria-hidden="true">💶</span><b id="tb-money">28 000 €</b></div>
+          <div class="tb-stat tb-time" title="Jour et heure de jeu"><span aria-hidden="true">🕒</span><b id="tb-time">Jour 1 · 08:00</b></div>
+          <div class="tb-stat tb-level" title="Niveau d'entreprise"><span aria-hidden="true">⭐</span><b id="tb-level">Niv. 1</b><span class="xp-track"><i id="tb-xp-bar"></i></span></div>
+          <div class="tb-stat tb-rep" title="Réputation"><span aria-hidden="true">🏅</span><b id="tb-rep">8.0</b></div>
+          <div class="tb-stat tb-clients" title="Clients actifs"><span aria-hidden="true">🤝</span><b id="tb-clients">0</b></div>
+        </div>
+        <div class="tb-controls">
+          <span id="backend-dot" class="backend-dot unknown" title="État du serveur de sauvegarde"></span>
+          <div class="speed-group" role="group" aria-label="Vitesse de simulation">
+            <button type="button" class="speed-btn" data-action="set-speed" data-speed="0" title="Pause">⏸</button>
+            <button type="button" class="speed-btn active" data-action="set-speed" data-speed="1" title="Vitesse ×1">×1</button>
+            <button type="button" class="speed-btn" data-action="set-speed" data-speed="2" title="Vitesse ×2">×2</button>
+            <button type="button" class="speed-btn" data-action="set-speed" data-speed="4" title="Vitesse ×4">×4</button>
+          </div>
+        </div>
+      </header>
+
+      <nav id="nav-rail" aria-label="Navigation principale"></nav>
+
+      <main id="viewport">
+        <div id="scene-container"></div>
+        <div id="scene-fallback" hidden>
+          <b>🖥️ Rendu 3D indisponible</b>
+          <p id="scene-fallback-msg">Le rendu 3D n’a pas pu démarrer. Le panneau de gestion reste utilisable.</p>
+        </div>
+        <div class="hud-top">
+          <div class="hud-group">
+            <button type="button" class="hud-btn" data-action="cam-reset" title="Vue d’ensemble">🎥 Ensemble</button>
+            <button type="button" class="hud-btn" data-action="cam-top" title="Vue de dessus">⬇️ Dessus</button>
+            <button type="button" class="hud-btn" id="hud-focus" data-action="cam-focus" title="Recentrer sur l’équipement sélectionné" disabled>🎯 Sélection</button>
+            <button type="button" class="hud-btn" data-action="cable-pick" title="Mode câblage clic-port à clic-port">🔗 Câbler</button>
+          </div>
+          <button type="button" class="hud-btn" id="hud-panel-btn" data-action="toggle-panel" title="Afficher / masquer le panneau de gestion" aria-label="Afficher ou masquer le panneau">▣</button>
+        </div>
+        <div id="placement-bar" class="context-bar" hidden></div>
+        <div id="cabling-bar" class="context-bar cabling" hidden></div>
+        <div id="hover-tip" class="hover-tip" hidden></div>
+        <div id="toasts" class="toasts" aria-live="polite"></div>
+      </main>
+
+      <aside id="panel" aria-label="Panneau de gestion">
+        <div class="panel-head">
+          <button type="button" id="panel-back" class="panel-back" data-action="inspector-close" hidden title="Retour">←</button>
+          <div class="panel-titles">
+            <span id="panel-kicker">Console de gestion</span>
+            <h2 id="panel-title">Tableau de bord</h2>
+          </div>
+          <button type="button" class="panel-close" data-action="toggle-panel" title="Masquer le panneau" aria-label="Masquer le panneau">✕</button>
+        </div>
+        <div id="panel-scroll"></div>
+      </aside>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
