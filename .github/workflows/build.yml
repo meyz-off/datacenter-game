@@ -116,8 +116,9 @@ jobs:
 
       - name: Installer la plateforme Android 37
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37" "platform-tools"
+          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+          ls "$ANDROID_HOME/platforms"
 
       - name: Choisir la clé de signature
         env:
