@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">DataCenter Simulator 3D</string>
-    <string name="title_activity_main">DataCenter Simulator 3D</string>
-    <string name="package_name">com.novahost.datacentersim3d</string>
-    <string name="custom_url_scheme">com.novahost.datacentersim3d</string>
-</resources>
