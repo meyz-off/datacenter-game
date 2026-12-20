@@ -1,12 +1,13 @@
 {
   "name": "datacenter-game-desktop",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
   "description": "DataCenter Game — application desktop (Electron)",
   "author": {
     "name": "NovaHost",
     "email": "kokodubois716@gmail.com"
   },
+  "homepage": "https://datacenter-game.falix.org/",
   "license": "UNLICENSED",
   "main": "main.cjs",
   "scripts": {

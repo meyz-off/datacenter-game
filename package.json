@@ -1,6 +1,6 @@
 {
   "name": "datacenter-game-apps",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
   "description": "DataCenter Game — Empire Hosting : applications installables (Android, iOS, Windows, macOS, Linux)",
   "devDependencies": {
